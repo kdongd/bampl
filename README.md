@@ -36,7 +36,7 @@
    ```
 
 > 로컬은 `application-local.yml`, 운영은 `application-prod.yml`을 씁니다.
-> 운영 서버에는 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` 환경 변수가 필요합니다.
+> 운영 서버에는 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `STORAGE_PUBLIC_URL`(사진 저장소 주소) 환경 변수가 필요합니다.
 > 로컬 DB에는 화면 확인용 예시 매장 5곳이 자동으로 들어갑니다 (`db/local`, 로컬에서만).
 
 ## 로컬 실행 (앱)
@@ -63,7 +63,17 @@
    > 앱은 개발 서버 주소로 `/api` 요청을 보내고, 개발 서버가 이를 백엔드(8187)로 넘깁니다.
    > 그래서 폰에서 서버 주소를 따로 설정할 필요가 없습니다.
 
-3. 검사를 실행합니다. (PR마다 CI에서도 같은 검사를 돌립니다)
+3. 지도 탭을 보려면 네이버 지도 키를 넣습니다. (없어도 나머지 화면은 동작합니다)
+
+   ```bash
+   cp .env.example .env   # EXPO_PUBLIC_NAVER_MAP_CLIENT_ID 값을 채운다
+   ```
+
+   - 네이버 클라우드 플랫폼 > Maps > Application에서 **Dynamic Map**을 켜고 Client ID를 받습니다.
+   - Web 서비스 URL에 `http://localhost:8081`과 `http://<맥 IP>:8081`을 등록합니다.
+   - `.env`를 고친 뒤에는 개발 서버를 다시 켭니다.
+
+4. 검사를 실행합니다. (PR마다 CI에서도 같은 검사를 돌립니다)
 
    ```bash
    npm run check   # 타입 검사 · 린트 · 테스트
