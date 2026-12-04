@@ -1,9 +1,9 @@
 package kr.bampl;
 
+import kr.bampl.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
+@IntegrationTest
 class BamplApplicationTests {
 
     @Test

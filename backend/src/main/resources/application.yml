@@ -11,6 +11,10 @@ spring:
     hibernate:
       # 테이블은 Flyway가 만들고, JPA는 엔티티와 테이블이 맞는지만 검사한다
       ddl-auto: validate
+    properties:
+      hibernate:
+        # 목록에서 매장마다 가격·분위기를 따로 조회하지 않고, 최대 100개씩 묶어서 가져온다 (N+1 방지)
+        default_batch_fetch_size: 100
 
 server:
   port: 8187

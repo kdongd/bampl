@@ -29,5 +29,15 @@
    - API: http://localhost:8187
    - Swagger: http://localhost:8187/swagger-ui.html
 
+3. 테스트를 실행합니다. (Docker가 켜져 있어야 합니다)
+
+   ```bash
+   ./gradlew test
+   ```
+
 > 로컬은 `application-local.yml`, 운영은 `application-prod.yml`을 씁니다.
 > 운영 서버에는 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` 환경 변수가 필요합니다.
+
+## 문서
+
+- [코드 규칙](docs/CONVENTION.md)
