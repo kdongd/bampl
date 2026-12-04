@@ -37,7 +37,7 @@ function loadNaverMaps(clientId: string): Promise<any> {
 }
 
 /** 네이버 지도 (웹). 화면에 직접 그린다. 하는 일은 앱(NaverMap.tsx)의 지도 페이지와 같다. */
-export function NaverMap({ clientId, pins, selectedId, myLocation, onSelect, onAuthFailure }: NaverMapProps) {
+export function NaverMap({ clientId, pins, selectedId, myLocation, recenter, onSelect, onAuthFailure }: NaverMapProps) {
   const container = useRef<ComponentRef<typeof View>>(null);
   const map = useRef<any>(null);
   const markers = useRef<any[]>([]);
@@ -65,8 +65,8 @@ export function NaverMap({ clientId, pins, selectedId, myLocation, onSelect, onA
           toggleLabels();
         }
 
-        // 매장 목록이나 내 위치가 바뀌면 처음 화면을 다시 잡는다 (핀을 고를 때는 그대로)
-        const key = `${pins.map((pin) => pin.id).join(',')}|${myLocation ? 'me' : ''}`;
+        // 매장 목록 · 내 위치가 바뀌거나 내 위치 버튼을 누르면 처음 화면을 다시 잡는다 (핀을 고를 때는 그대로)
+        const key = `${pins.map((pin) => pin.id).join(',')}|${myLocation ? 'me' : ''}|${recenter}`;
         if (key !== viewKey.current) {
           viewKey.current = key;
           const view = startView(pins, myLocation);
@@ -108,7 +108,7 @@ export function NaverMap({ clientId, pins, selectedId, myLocation, onSelect, onA
     return () => {
       cancelled = true;
     };
-  }, [clientId, pins, selectedId, myLocation, onSelect, onAuthFailure]);
+  }, [clientId, pins, selectedId, myLocation, recenter, onSelect, onAuthFailure]);
 
   return <View ref={container} style={styles.map} />;
 }

@@ -86,7 +86,7 @@ function mapPage(clientId: string): string {
 }
 
 /** 네이버 지도 (앱). 웹뷰 안에 지도 페이지를 띄운다. */
-export function NaverMap({ clientId, pins, selectedId, myLocation, onSelect, onAuthFailure }: NaverMapProps) {
+export function NaverMap({ clientId, pins, selectedId, myLocation, recenter, onSelect, onAuthFailure }: NaverMapProps) {
   const webView = useRef<WebView<object>>(null);
   const ready = useRef(false);
   const html = useMemo(() => mapPage(clientId), [clientId]);
@@ -95,8 +95,8 @@ export function NaverMap({ clientId, pins, selectedId, myLocation, onSelect, onA
     () =>
       JSON.stringify({
         view: startView(pins, myLocation),
-        // 매장 목록이나 내 위치가 바뀌면 처음 화면을 다시 잡는다 (핀을 고를 때는 그대로)
-        viewKey: `${pins.map((pin) => pin.id).join(',')}|${myLocation ? 'me' : ''}`,
+        // 매장 목록 · 내 위치가 바뀌거나 내 위치 버튼을 누르면 처음 화면을 다시 잡는다 (핀을 고를 때는 그대로)
+        viewKey: `${pins.map((pin) => pin.id).join(',')}|${myLocation ? 'me' : ''}|${recenter}`,
         me: myLocation,
         pins: pins.map((pin) => {
           const selected = pin.id === selectedId;
@@ -110,7 +110,7 @@ export function NaverMap({ clientId, pins, selectedId, myLocation, onSelect, onA
           };
         }),
       }),
-    [pins, selectedId, myLocation],
+    [pins, selectedId, myLocation, recenter],
   );
 
   const sendState = () => {

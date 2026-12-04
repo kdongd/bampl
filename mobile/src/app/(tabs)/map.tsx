@@ -2,11 +2,12 @@ import Feather from '@expo/vector-icons/Feather';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { getVenues } from '@/api/venues';
+import { MapSheet, visibleHeight, type SheetLevel } from '@/components/map/MapSheet';
 import { NaverMap } from '@/components/map/NaverMap';
-import type { MapPin } from '@/components/map/pin';
+import { distanceMeters, startView, type MapPin } from '@/components/map/pin';
 import { EmptyView, ErrorView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { FilterBar } from '@/components/venue/FilterBar';
@@ -17,6 +18,10 @@ import { useVenueSearch } from '@/state/VenueSearch';
 import { colors, screenPadding } from '@/theme';
 
 const CLIENT_ID = process.env.EXPO_PUBLIC_NAVER_MAP_CLIENT_ID;
+
+/** 시트를 가장 낮췄을 때 보이는 높이: 손잡이와 제목 / 고른 매장 카드까지 */
+const PEEK = 64;
+const SELECTED_PEEK = 200;
 
 /** 지도에 한 번에 올리는 매장 수 */
 const MAX_PINS = 100;
@@ -58,9 +63,40 @@ export default function MapScreen() {
     [myLatitude, myLongitude],
   );
   // 가까운 순을 켰으면 그 위치, 아니면 지도를 열 때 가져온 위치
-  const startLocation = useMapStartLocation();
+  const { location: startLocation, locate } = useMapStartLocation();
   const myLocation = filterLocation ?? startLocation;
   const selected = located.find((venue) => venue.id === selectedId) ?? null;
+
+  // 시트 목록은 지도 첫 화면 가운데(내 위치 또는 매장이 몰린 곳)에서 가까운 순
+  const sheetVenues = useMemo(() => {
+    const { center } = startView(pins, myLocation);
+    return [...located].sort(
+      (a, b) =>
+        distanceMeters(center, { latitude: a.latitude!, longitude: a.longitude! }) -
+        distanceMeters(center, { latitude: b.latitude!, longitude: b.longitude! }),
+    );
+  }, [located, pins, myLocation]);
+
+  // 아래 시트: 처음엔 절반, 핀을 고르면 매장 카드만 보이게 낮추고, 닫으면 다시 절반
+  const [areaHeight, setAreaHeight] = useState(0);
+  const [sheetLevel, setSheetLevel] = useState<SheetLevel>('middle');
+  const selectVenue = useCallback((id: number) => {
+    setSelectedId(id);
+    setSheetLevel('peek');
+  }, []);
+  const clearSelection = () => {
+    setSelectedId(null);
+    setSheetLevel('middle');
+  };
+
+  const [recenter, setRecenter] = useState(0);
+  // 내 위치 버튼: 처음 화면으로 돌아가고, 위치를 아직 모르면 다시 가져온다
+  const goToMyLocation = () => {
+    setSelectedId(null);
+    setSheetLevel('peek');
+    setRecenter((count) => count + 1);
+    if (!myLocation) void locate();
+  };
   const onAuthFailure = useCallback(() => setAuthFailed(true), []);
 
   return (
@@ -75,7 +111,7 @@ export default function MapScreen() {
         </Touchable>
       </View>
 
-      <View style={styles.map}>
+      <View style={styles.map} onLayout={(event) => setAreaHeight(event.nativeEvent.layout.height)}>
         {!CLIENT_ID ? (
           <EmptyView message="지도 키(EXPO_PUBLIC_NAVER_MAP_CLIENT_ID)를 설정하면 지도가 보여요." />
         ) : authFailed ? (
@@ -88,23 +124,59 @@ export default function MapScreen() {
             pins={pins}
             selectedId={selected?.id ?? null}
             myLocation={myLocation}
-            onSelect={setSelectedId}
+            recenter={recenter}
+            onSelect={selectVenue}
             onAuthFailure={onAuthFailure}
           />
         )}
-      </View>
 
-      <View style={styles.card}>
-        {selected ? (
-          <VenueRow venue={selected} />
-        ) : (
-          <Text style={styles.hint}>
-            {venues.isPending
-              ? '매장을 불러오는 중이에요.'
-              : pins.length
-                ? `매장 ${pins.length}곳 · 핀을 누르면 매장 정보가 보여요.`
-                : '이 조건에 맞는 매장이 없어요.'}
-          </Text>
+        {areaHeight > 0 && (
+          <MapSheet
+            areaHeight={areaHeight}
+            peekHeight={selected ? SELECTED_PEEK : PEEK}
+            level={sheetLevel}
+            onLevelChange={setSheetLevel}
+            floating={
+              <Touchable label="내 위치로 이동" onPress={goToMyLocation} style={styles.myLocation}>
+                <Feather name="crosshair" size={20} color={myLocation ? colors.myLocation : colors.ink} />
+              </Touchable>
+            }
+            header={
+              selected ? (
+                <View style={styles.sheetHead}>
+                  <Text style={styles.sheetTitle}>매장 정보</Text>
+                  <Touchable label="목록으로 돌아가기" onPress={clearSelection} style={styles.close}>
+                    <Feather name="x" size={20} color={colors.ink} />
+                  </Touchable>
+                </View>
+              ) : (
+                <View style={styles.sheetHead}>
+                  <Text style={styles.sheetTitle}>
+                    {venues.isPending ? '매장을 불러오는 중이에요' : `매장 ${located.length}곳`}
+                  </Text>
+                </View>
+              )
+            }>
+            {selected ? (
+              <View style={styles.selected}>
+                <VenueRow venue={selected} />
+              </View>
+            ) : (
+              <FlatList
+                data={sheetVenues}
+                keyExtractor={(venue) => String(venue.id)}
+                renderItem={({ item }) => <VenueRow venue={item} />}
+                ListEmptyComponent={
+                  venues.isPending ? undefined : <Text style={styles.hint}>이 조건에 맞는 매장이 없어요.</Text>
+                }
+                // 시트가 다 올라가지 않았을 때도 마지막 매장까지 보이게, 화면 밖으로 내려간 만큼 아래 여백을 둔다
+                contentContainerStyle={{
+                  paddingHorizontal: screenPadding,
+                  paddingBottom: areaHeight - visibleHeight(sheetLevel, areaHeight, PEEK) + 24,
+                }}
+              />
+            )}
+          </MapSheet>
         )}
       </View>
     </View>
@@ -127,6 +199,29 @@ const styles = StyleSheet.create({
   },
   listText: { fontSize: 13, fontWeight: '600', color: colors.ink },
   map: { flex: 1, backgroundColor: colors.panel },
-  card: { paddingHorizontal: screenPadding, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  myLocation: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 4,
+  },
+  sheetHead: {
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: screenPadding,
+    paddingBottom: 8,
+  },
+  sheetTitle: { fontSize: 16, fontWeight: '700', color: colors.ink },
+  close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
+  selected: { paddingHorizontal: screenPadding },
   hint: { paddingVertical: 16, fontSize: 14, color: colors.muted },
 });

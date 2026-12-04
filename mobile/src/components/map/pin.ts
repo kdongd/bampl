@@ -11,6 +11,8 @@ export type NaverMapProps = {
   selectedId: number | null;
   /** 가까운 순을 켜서 내 위치를 알 때만 */
   myLocation: LatLng | null;
+  /** 바뀔 때마다 처음 화면(내 위치 또는 매장이 몰린 곳)으로 돌아간다 — 내 위치 버튼 */
+  recenter: number;
   onSelect: (id: number) => void;
   /** 키가 틀렸거나 등록하지 않은 주소에서 열었을 때 */
   onAuthFailure: () => void;
