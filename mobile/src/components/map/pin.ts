@@ -11,6 +11,8 @@ export type NaverMapProps = {
   selectedId: number | null;
   /** 가까운 순을 켜서 내 위치를 알 때만 */
   myLocation: LatLng | null;
+  /** 폰이 향한 방향 (북쪽 0°, 시계 방향). 모르면 null — 내 위치 점의 빛으로 보여 준다 */
+  heading: number | null;
   /** 바뀔 때마다 처음 화면(내 위치 또는 매장이 몰린 곳)으로 돌아간다 — 내 위치 버튼 */
   recenter: number;
   onSelect: (id: number) => void;
@@ -118,8 +120,12 @@ export function pinHtml(pin: Pick<MapPin, 'name' | 'category'>, selected: boolea
   );
 }
 
-/** 내 위치: 파란 점 */
-export const MY_LOCATION_HTML = '<div class="bp-me"></div>';
+/**
+ * 내 위치: 파란 점 + 폰이 향한 쪽으로 퍼지는 빛 (네이버 지도처럼).
+ * 빛은 방향을 알 때만 보인다 (앱에서만, 웹은 점만). 96px 상자의 가운데가 내 위치.
+ */
+export const MY_LOCATION_HTML = '<div class="bp-me-wrap"><div class="bp-me-beam"></div><div class="bp-me"></div></div>';
+export const MY_LOCATION_ANCHOR = 48;
 
 /**
  * 핀 · 이름 · 내 위치 모양. 지도를 감싼 상자에 bp-far가 붙으면(멀리 볼 때) 이름을 숨긴다.
@@ -138,6 +144,12 @@ export const PIN_CSS = `
 }
 .bp-selected .bp-label { font-size: 13px; font-weight: 800; }
 .bp-far .bp-pin:not(.bp-selected) .bp-label { display: none; }
-.bp-me { width: 16px; height: 16px; border-radius: 50%; background: #2F80ED; border: 3px solid #fff; box-sizing: border-box;
+.bp-me-wrap { position: relative; width: 96px; height: 96px; }
+.bp-me-beam { position: absolute; inset: 0; display: none; border-radius: 50%;
+  background: conic-gradient(from -30deg, rgba(47,128,237,.7), rgba(47,128,237,.7) 60deg, transparent 60deg);
+  -webkit-mask: radial-gradient(circle, #000 12%, transparent 71%); mask: radial-gradient(circle, #000 12%, transparent 71%);
+  transition: transform .2s linear; }
+.bp-me { position: absolute; left: 40px; top: 40px;
+  width: 16px; height: 16px; border-radius: 50%; background: #2F80ED; border: 3px solid #fff; box-sizing: border-box;
   box-shadow: 0 0 0 6px rgba(47,128,237,.2), 0 1px 3px rgba(0,0,0,.3); }
 `;

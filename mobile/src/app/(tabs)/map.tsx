@@ -13,6 +13,7 @@ import { Touchable } from '@/components/Touchable';
 import { FilterBar } from '@/components/venue/FilterBar';
 import { toVenueQuery } from '@/components/venue/filters';
 import { VenueRow } from '@/components/venue/VenueRow';
+import { useHeading } from '@/hooks/useHeading';
 import { useMapStartLocation } from '@/hooks/useMapStartLocation';
 import { useVenueSearch } from '@/state/VenueSearch';
 import { colors, screenPadding } from '@/theme';
@@ -65,6 +66,7 @@ export default function MapScreen() {
   // 가까운 순을 켰으면 그 위치, 아니면 지도를 열 때 가져온 위치
   const { location: startLocation, locate } = useMapStartLocation();
   const myLocation = filterLocation ?? startLocation;
+  const heading = useHeading(myLocation !== null);
   const selected = located.find((venue) => venue.id === selectedId) ?? null;
 
   // 시트 목록은 지도 첫 화면 가운데(내 위치 또는 매장이 몰린 곳)에서 가까운 순
@@ -124,6 +126,7 @@ export default function MapScreen() {
             pins={pins}
             selectedId={selected?.id ?? null}
             myLocation={myLocation}
+            heading={heading}
             recenter={recenter}
             onSelect={selectVenue}
             onAuthFailure={onAuthFailure}

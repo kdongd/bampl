@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import {
   LABEL_ZOOM,
+  MY_LOCATION_ANCHOR,
   MY_LOCATION_HTML,
   naverMapScriptUrl,
   PIN_CSS,
@@ -94,7 +95,7 @@ export function NaverMap({ clientId, pins, selectedId, myLocation, recenter, onS
               map: map.current,
               position: latLng(myLocation),
               zIndex: 50,
-              icon: { content: MY_LOCATION_HTML, anchor: new maps.Point(8, 8) },
+              icon: { content: MY_LOCATION_HTML, anchor: new maps.Point(MY_LOCATION_ANCHOR, MY_LOCATION_ANCHOR) },
             })
           : null;
 

@@ -4,6 +4,7 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import {
   LABEL_ZOOM,
+  MY_LOCATION_ANCHOR,
   MY_LOCATION_HTML,
   naverMapScriptUrl,
   PIN_CSS,
@@ -20,7 +21,7 @@ const BASE_URL = process.env.EXPO_PUBLIC_NAVER_MAP_BASE_URL ?? 'http://localhost
 
 /**
  * 웹뷰 안에서 도는 지도 페이지. 앱과는 글자 메시지로만 이야기한다.
- * 앱 → 페이지: window.update(상태) / 페이지 → 앱: "ready", "select:번호", "authFailure"
+ * 앱 → 페이지: window.update(상태), window.setHeading(방향) / 페이지 → 앱: "ready", "select:번호", "authFailure"
  * 상태: 핀 목록, 처음 화면(view)과 그 열쇠(viewKey), 고른 번호, 내 위치
  */
 function mapPage(clientId: string): string {
@@ -38,7 +39,15 @@ function mapPage(clientId: string): string {
 <body>
 <div id="map"></div>
 <script>
-  var map, markers = [], me = null, viewKey = null, pannedTo = null;
+  var map, markers = [], me = null, viewKey = null, pannedTo = null, heading = null;
+  // 내 위치 점의 빛을 폰 방향으로 돌린다. 점을 다시 그린 뒤에도 마지막 방향을 다시 적용한다.
+  var applyHeading = function () {
+    var beam = document.querySelector('.bp-me-beam');
+    if (!beam || heading === null) return;
+    beam.style.display = 'block';
+    beam.style.transform = 'rotate(' + heading + 'deg)';
+  };
+  window.setHeading = function (value) { heading = value; applyHeading(); };
   window.update = function (state) {
     if (!window.naver) return;
     var maps = naver.maps;
@@ -72,8 +81,9 @@ function mapPage(clientId: string): string {
     if (me) me.setMap(null);
     me = state.me
       ? new maps.Marker({ map: map, position: latLng(state.me), zIndex: 50,
-          icon: { content: '${MY_LOCATION_HTML}', anchor: new maps.Point(8, 8) } })
+          icon: { content: '${MY_LOCATION_HTML}', anchor: new maps.Point(${MY_LOCATION_ANCHOR}, ${MY_LOCATION_ANCHOR}) } })
       : null;
+    setTimeout(applyHeading, 0);
 
     var selected = state.pins.filter(function (pin) { return pin.selected; })[0];
     if (selected && pannedTo !== selected.id) map.panTo(latLng(selected));
@@ -86,7 +96,7 @@ function mapPage(clientId: string): string {
 }
 
 /** 네이버 지도 (앱). 웹뷰 안에 지도 페이지를 띄운다. */
-export function NaverMap({ clientId, pins, selectedId, myLocation, recenter, onSelect, onAuthFailure }: NaverMapProps) {
+export function NaverMap({ clientId, pins, selectedId, myLocation, heading, recenter, onSelect, onAuthFailure }: NaverMapProps) {
   const webView = useRef<WebView<object>>(null);
   const ready = useRef(false);
   const html = useMemo(() => mapPage(clientId), [clientId]);
@@ -120,6 +130,12 @@ export function NaverMap({ clientId, pins, selectedId, myLocation, recenter, onS
   // 핀 · 고른 매장 · 내 위치가 바뀌면 지도에 다시 알려 준다
   useEffect(sendState);
 
+  // 폰 방향은 자주 바뀌므로 핀을 다시 그리지 않고 빛만 돌린다
+  const sendHeading = () => {
+    if (ready.current && heading !== null) webView.current?.injectJavaScript(`window.setHeading(${heading}); true;`);
+  };
+  useEffect(sendHeading, [heading]);
+
   return (
     <WebView<object>
       ref={webView}
@@ -131,6 +147,7 @@ export function NaverMap({ clientId, pins, selectedId, myLocation, recenter, onS
         if (message === 'ready') {
           ready.current = true;
           sendState();
+          sendHeading();
         } else if (message === 'authFailure') {
           onAuthFailure();
         } else if (message.startsWith('select:')) {
