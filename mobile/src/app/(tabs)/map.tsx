@@ -12,6 +12,7 @@ import { Touchable } from '@/components/Touchable';
 import { FilterBar } from '@/components/venue/FilterBar';
 import { toVenueQuery } from '@/components/venue/filters';
 import { VenueRow } from '@/components/venue/VenueRow';
+import { useMapStartLocation } from '@/hooks/useMapStartLocation';
 import { useVenueSearch } from '@/state/VenueSearch';
 import { colors, screenPadding } from '@/theme';
 
@@ -40,9 +41,25 @@ export default function MapScreen() {
     [venues.data],
   );
   const pins = useMemo<MapPin[]>(
-    () => located.map((venue) => ({ id: venue.id, name: venue.name, latitude: venue.latitude!, longitude: venue.longitude! })),
+    () => located.map((venue) => ({
+        id: venue.id,
+        name: venue.name,
+        category: venue.category,
+        latitude: venue.latitude!,
+        longitude: venue.longitude!,
+      })),
     [located],
   );
+  // 위치 값이 그대로면 같은 객체를 넘겨서 지도가 다시 움직이지 않게 한다
+  const myLatitude = location.state === 'on' ? location.latitude : null;
+  const myLongitude = location.state === 'on' ? location.longitude : null;
+  const filterLocation = useMemo(
+    () => (myLatitude !== null && myLongitude !== null ? { latitude: myLatitude, longitude: myLongitude } : null),
+    [myLatitude, myLongitude],
+  );
+  // 가까운 순을 켰으면 그 위치, 아니면 지도를 열 때 가져온 위치
+  const startLocation = useMapStartLocation();
+  const myLocation = filterLocation ?? startLocation;
   const selected = located.find((venue) => venue.id === selectedId) ?? null;
   const onAuthFailure = useCallback(() => setAuthFailed(true), []);
 
@@ -70,6 +87,7 @@ export default function MapScreen() {
             clientId={CLIENT_ID}
             pins={pins}
             selectedId={selected?.id ?? null}
+            myLocation={myLocation}
             onSelect={setSelectedId}
             onAuthFailure={onAuthFailure}
           />
