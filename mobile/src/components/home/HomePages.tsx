@@ -1,9 +1,16 @@
+import Feather from '@expo/vector-icons/Feather';
 import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { getVenues } from '@/api/venues';
 import { RefreshableScroll } from '@/components/RefreshableScroll';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateView';
+import { Touchable } from '@/components/Touchable';
+import { FilterBar } from '@/components/venue/FilterBar';
+import { toVenueQuery } from '@/components/venue/filters';
+import { VenueList } from '@/components/venue/VenueList';
+import { useVenueSearch } from '@/state/VenueSearch';
 import { colors, screenPadding, typography } from '@/theme';
 
 import { CategoryShortcuts } from './CategoryShortcuts';
@@ -67,13 +74,27 @@ export function RankingPage() {
   );
 }
 
-/** 매장 탐색: 업종 바로가기 (목록 · 검색은 매장 찾기 기능에서 채운다) */
+/** 매장 탐색: 필터 칩 + 목록. 검색창에 쓴 글자와 필터는 지도 탭과 같이 쓴다. */
 export function ExplorePage() {
+  const { filters, setFilters, keyword, location, toggleLocation } = useVenueSearch();
+
   return (
-    <RefreshableScroll refreshing={false} onRefresh={() => {}} contentContainerStyle={styles.content}>
-      <CategoryShortcuts />
-      <EmptyView message="업종을 고르거나 검색해 보세요." />
-    </RefreshableScroll>
+    <View style={styles.explore}>
+      <View style={styles.filterRow}>
+        <View style={styles.filters}>
+          <FilterBar filters={filters} onChange={setFilters} location={location} onToggleLocation={toggleLocation} />
+        </View>
+        <Touchable label="지도로 보기" onPress={() => router.navigate('/map')} style={styles.mapButton}>
+          <Feather name="map" size={15} color={colors.ink} />
+          <Text style={styles.mapText}>지도</Text>
+        </Touchable>
+      </View>
+      {location.state === 'failed' && <Text style={styles.notice}>{location.message}</Text>}
+      <VenueList
+        query={toVenueQuery(filters, keyword, location)}
+        emptyMessage={keyword.trim() ? '검색 결과가 없어요.' : undefined}
+      />
+    </View>
   );
 }
 
@@ -81,4 +102,19 @@ const styles = StyleSheet.create({
   content: { paddingTop: 12, paddingBottom: 28 },
   heading: { minHeight: 34, marginHorizontal: screenPadding, flexDirection: 'row', alignItems: 'center' },
   rule: { marginHorizontal: screenPadding, marginVertical: 9, fontSize: 13, color: colors.muted },
+  explore: { flex: 1 },
+  filterRow: { flexDirection: 'row', alignItems: 'center' },
+  filters: { flex: 1, minWidth: 0 },
+  mapButton: {
+    minHeight: 34,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginRight: screenPadding,
+    paddingHorizontal: 12,
+    borderRadius: 17,
+    backgroundColor: colors.panel,
+  },
+  mapText: { fontSize: 13, fontWeight: '600', color: colors.ink },
+  notice: { marginHorizontal: screenPadding, marginBottom: 4, fontSize: 12, color: colors.muted },
 });
