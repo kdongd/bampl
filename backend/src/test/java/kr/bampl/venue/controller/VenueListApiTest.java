@@ -4,20 +4,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import kr.bampl.support.IntegrationTest;
 import kr.bampl.venue.entity.Venue;
 import kr.bampl.venue.entity.VenueCategory;
 import kr.bampl.venue.entity.VenuePrice;
 import kr.bampl.venue.repository.VenueRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional
+@IntegrationTest
 class VenueListApiTest {
 
     /** 다른 데이터와 섞이지 않도록 테스트 매장은 이 지역에만 만든다. */

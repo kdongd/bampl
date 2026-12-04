@@ -10,6 +10,7 @@ import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import kr.bampl.support.IntegrationTest;
 import kr.bampl.venue.entity.Venue;
 import kr.bampl.venue.entity.VenueCategory;
 import kr.bampl.venue.entity.VenueClosure;
@@ -20,15 +21,10 @@ import kr.bampl.venue.repository.VenueRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional
+@IntegrationTest
 class VenueDetailApiTest {
 
     /** 테스트 속 "오늘": 2026-12-04 (금) */

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import jakarta.persistence.EntityManager;
 import java.time.DayOfWeek;
+import kr.bampl.support.IntegrationTest;
 import kr.bampl.venue.entity.PriceType;
 import kr.bampl.venue.entity.Venue;
 import kr.bampl.venue.entity.VenueCategory;
@@ -12,11 +13,8 @@ import kr.bampl.venue.entity.VenuePrice;
 import kr.bampl.venue.entity.VenueStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest
-@Transactional
+@IntegrationTest
 class VenueRepositoryTest {
 
     @Autowired
