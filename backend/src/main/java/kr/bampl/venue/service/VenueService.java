@@ -2,25 +2,38 @@ package kr.bampl.venue.service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import kr.bampl.global.exception.BusinessException;
 import kr.bampl.global.exception.ErrorCode;
+import kr.bampl.global.storage.StorageUrls;
+import kr.bampl.neighborhood.repository.NeighborhoodRepository;
 import kr.bampl.venue.dto.VenueDetailResponse;
 import kr.bampl.venue.dto.VenueListResponse;
 import kr.bampl.venue.dto.VenueSearchCondition;
 import kr.bampl.venue.dto.VenueSummaryResponse;
+import kr.bampl.venue.entity.OpenStatus;
 import kr.bampl.venue.entity.Venue;
+import kr.bampl.venue.entity.VenueClosure;
 import kr.bampl.venue.entity.VenueStatus;
+import kr.bampl.venue.repository.NearestCursor;
 import kr.bampl.venue.repository.VenueClosureRepository;
+import kr.bampl.venue.repository.VenueDistance;
 import kr.bampl.venue.repository.VenueRepository;
 import kr.bampl.venue.repository.VenueSpecifications;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -32,21 +45,22 @@ public class VenueService {
 
     private final VenueRepository venueRepository;
     private final VenueClosureRepository venueClosureRepository;
+    private final NeighborhoodRepository neighborhoodRepository;
+    private final StorageUrls storageUrls;
     private final Clock clock;
 
     /**
-     * 공개된 매장을 id 순서로 size개씩 보여 준다.
-     * 한 개를 더 읽어 보고, 남는 게 있으면 다음 페이지가 있다는 뜻이다.
+     * 공개된 매장을 size개씩 보여 준다.
+     * 내 위치를 보내면 가까운 순, 아니면 등록 순. 한 개를 더 읽어 보고 남으면 다음 페이지가 있다.
      */
-    public VenueListResponse getVenues(VenueSearchCondition condition, Long cursor, int size) {
-        List<Venue> found = venueRepository.findBy(toSpecification(condition, cursor),
-                query -> query.sortBy(Sort.by("id")).limit(size + 1).all());
+    public VenueListResponse getVenues(VenueSearchCondition condition, String cursor, int size) {
+        validateNeighborhood(condition.neighborhoodId());
+        LocalDateTime now = LocalDateTime.now(clock);
+        Specification<Venue> spec = toSpecification(condition, now);
 
-        boolean hasNext = found.size() > size;
-        List<Venue> page = hasNext ? found.subList(0, size) : found;
-        Long nextCursor = hasNext ? page.getLast().getId() : null;
-
-        return new VenueListResponse(page.stream().map(VenueSummaryResponse::from).toList(), nextCursor);
+        return condition.hasLocation()
+                ? getNearestVenues(spec, condition, cursor, size, now)
+                : getVenuesInOrder(spec, cursor, size, now);
     }
 
     /** 공개된 매장만 보여 준다. 작성 중인 매장은 없는 매장처럼 404. */
@@ -54,22 +68,102 @@ public class VenueService {
         Venue venue = venueRepository.findByIdAndStatus(venueId, VenueStatus.PUBLISHED)
                 .orElseThrow(() -> new BusinessException(ErrorCode.VENUE_NOT_FOUND));
 
-        LocalDate today = LocalDate.now(clock);
-        List<LocalDate> closedDates = venueClosureRepository.findClosedDates(
-                venueId, today, today.plusDays(CLOSURE_DAYS - 1));
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDate today = now.toLocalDate();
+        // 어제 휴무는 영업 상태(새벽 영업)에만 쓰고, 화면에는 오늘부터 2주만 보여 준다
+        List<LocalDate> closures = venueClosureRepository.findClosedDates(
+                venueId, today.minusDays(1), today.plusDays(CLOSURE_DAYS - 1));
+        List<LocalDate> upcoming = closures.stream().filter(date -> !date.isBefore(today)).toList();
 
-        return VenueDetailResponse.of(venue, closedDates);
+        Optional<OpenStatus> openStatus = OpenStatus.of(venue.getHours(), Set.copyOf(closures), now);
+        return VenueDetailResponse.of(venue, openStatus, upcoming, storageUrls);
     }
 
-    private Specification<Venue> toSpecification(VenueSearchCondition condition, Long cursor) {
+    /** 등록 순: 매장 번호를 커서로 쓴다. */
+    private VenueListResponse getVenuesInOrder(Specification<Venue> spec, String cursor, int size, LocalDateTime now) {
+        Specification<Venue> paged = cursor == null
+                ? spec
+                : spec.and(VenueSpecifications.idGreaterThan(parseIdCursor(cursor)));
+        List<Venue> found = venueRepository.findBy(paged,
+                query -> query.sortBy(Sort.by("id")).limit(size + 1).all());
+
+        boolean hasNext = found.size() > size;
+        List<Venue> page = hasNext ? found.subList(0, size) : found;
+        String nextCursor = hasNext ? String.valueOf(page.getLast().getId()) : null;
+
+        return new VenueListResponse(toSummaries(page, Map.of(), now), nextCursor);
+    }
+
+    /** 가까운 순: 거리와 매장 번호를 함께 커서로 쓴다. 거리는 DB가 계산한 값을 그대로 쓴다. */
+    private VenueListResponse getNearestVenues(Specification<Venue> spec, VenueSearchCondition condition,
+                                               String cursor, int size, LocalDateTime now) {
+        NearestCursor after = cursor == null ? null : parseNearestCursor(cursor);
+        List<VenueDistance> found = venueRepository.findNearest(
+                spec, condition.latitude(), condition.longitude(), after, size + 1);
+
+        boolean hasNext = found.size() > size;
+        List<VenueDistance> page = hasNext ? found.subList(0, size) : found;
+        String nextCursor = hasNext
+                ? new NearestCursor(page.getLast().distanceMeters(), page.getLast().venueId()).encode()
+                : null;
+
+        Map<Long, Long> distances = page.stream()
+                .collect(Collectors.toMap(VenueDistance::venueId, VenueDistance::distanceMeters));
+        Map<Long, Venue> venues = venueRepository.findAllById(distances.keySet()).stream()
+                .collect(Collectors.toMap(Venue::getId, Function.identity()));
+        List<Venue> ordered = page.stream().map(row -> venues.get(row.venueId())).toList();
+
+        return new VenueListResponse(toSummaries(ordered, distances, now), nextCursor);
+    }
+
+    /** 카드마다 영업 상태를 붙인다. 휴무일은 페이지 매장의 어제 · 오늘 것만 한 번에 읽는다. */
+    private List<VenueSummaryResponse> toSummaries(List<Venue> venues, Map<Long, Long> distances, LocalDateTime now) {
+        if (venues.isEmpty()) {
+            return List.of();
+        }
+        LocalDate today = now.toLocalDate();
+        Map<Long, Set<LocalDate>> closuresByVenue = venueClosureRepository
+                .findAllByVenues(venues.stream().map(Venue::getId).toList(), today.minusDays(1), today).stream()
+                .collect(Collectors.groupingBy(closure -> closure.getVenue().getId(),
+                        Collectors.mapping(VenueClosure::getBusinessDate, Collectors.toCollection(HashSet::new))));
+
+        return venues.stream()
+                .map(venue -> VenueSummaryResponse.of(
+                        venue,
+                        OpenStatus.of(venue.getHours(), closuresByVenue.getOrDefault(venue.getId(), Set.of()), now),
+                        distances.get(venue.getId()),
+                        storageUrls))
+                .toList();
+    }
+
+    private void validateNeighborhood(Long neighborhoodId) {
+        if (neighborhoodId != null && !neighborhoodRepository.existsById(neighborhoodId)) {
+            throw BusinessException.invalidInput("neighborhoodId", "없는 동네입니다.");
+        }
+    }
+
+    private Long parseIdCursor(String cursor) {
+        try {
+            return Long.parseLong(cursor);
+        } catch (NumberFormatException e) {
+            throw BusinessException.invalidInput("cursor", "형식이 올바르지 않습니다.");
+        }
+    }
+
+    private NearestCursor parseNearestCursor(String cursor) {
+        try {
+            return NearestCursor.decode(cursor);
+        } catch (IllegalArgumentException e) {
+            throw BusinessException.invalidInput("cursor", "형식이 올바르지 않습니다.");
+        }
+    }
+
+    private Specification<Venue> toSpecification(VenueSearchCondition condition, LocalDateTime now) {
         List<Specification<Venue>> specs = new ArrayList<>();
         specs.add(VenueSpecifications.isPublished());
 
-        if (cursor != null) {
-            specs.add(VenueSpecifications.idGreaterThan(cursor));
-        }
-        if (StringUtils.hasText(condition.region())) {
-            specs.add(VenueSpecifications.regionEquals(condition.region()));
+        if (condition.neighborhoodId() != null) {
+            specs.add(VenueSpecifications.neighborhoodEquals(condition.neighborhoodId()));
         }
         if (condition.category() != null) {
             specs.add(VenueSpecifications.categoryEquals(condition.category()));
@@ -83,6 +177,9 @@ public class VenueService {
         if (StringUtils.hasText(condition.priceUnit()) || condition.budget() != null) {
             String priceUnit = StringUtils.hasText(condition.priceUnit()) ? condition.priceUnit() : null;
             specs.add(VenueSpecifications.hasPriceWithin(priceUnit, condition.budget()));
+        }
+        if (condition.onlyOpenNow()) {
+            specs.add(VenueSpecifications.openAt(now));
         }
         if (condition.hasBounds()) {
             specs.add(VenueSpecifications.withinBounds(condition));

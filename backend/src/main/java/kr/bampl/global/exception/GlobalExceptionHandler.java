@@ -20,7 +20,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> handleBusiness(BusinessException e) {
-        return toResponse(e.getErrorCode(), List.of());
+        return toResponse(e.getErrorCode(), e.getErrors());
     }
 
     /** 검색 조건처럼 객체로 받은 값이 검증에 실패했을 때 */

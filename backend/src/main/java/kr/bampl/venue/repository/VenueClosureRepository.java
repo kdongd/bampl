@@ -1,6 +1,7 @@
 package kr.bampl.venue.repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import kr.bampl.venue.entity.VenueClosure;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,4 +16,11 @@ public interface VenueClosureRepository extends JpaRepository<VenueClosure, Long
             order by c.businessDate
             """)
     List<LocalDate> findClosedDates(Long venueId, LocalDate from, LocalDate to);
+
+    /** 목록 영업 상태용: 여러 매장의 어제 · 오늘 휴무를 한 번에 읽는다. */
+    @Query("""
+            select c from VenueClosure c
+            where c.venue.id in :venueIds and c.businessDate between :from and :to
+            """)
+    List<VenueClosure> findAllByVenues(Collection<Long> venueIds, LocalDate from, LocalDate to);
 }

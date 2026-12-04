@@ -1,5 +1,7 @@
 package kr.bampl.global.exception;
 
+import java.util.List;
+import kr.bampl.global.exception.ErrorResponse.FieldError;
 import lombok.Getter;
 
 /**
@@ -9,9 +11,20 @@ import lombok.Getter;
 public class BusinessException extends RuntimeException {
 
     private final ErrorCode errorCode;
+    private final List<FieldError> errors;
 
     public BusinessException(ErrorCode errorCode) {
+        this(errorCode, List.of());
+    }
+
+    public BusinessException(ErrorCode errorCode, List<FieldError> errors) {
         super(errorCode.getMessage());
         this.errorCode = errorCode;
+        this.errors = errors;
+    }
+
+    /** DB를 봐야 알 수 있는 입력 오류 (예: 없는 동네 번호) — 어떤 값이 잘못됐는지 함께 알려 준다. */
+    public static BusinessException invalidInput(String field, String reason) {
+        return new BusinessException(ErrorCode.INVALID_INPUT, List.of(new FieldError(field, reason)));
     }
 }
