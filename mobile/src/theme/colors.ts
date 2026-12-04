@@ -1,0 +1,25 @@
+/**
+ * 앱 전체 색. 화면에서는 색 값을 직접 쓰지 않고 여기서 가져온다.
+ * 브랜드 포인트 색이 정해지면 accent 한 줄만 바꾸면 된다.
+ */
+export const colors = {
+  background: '#FFFFFF',
+  panel: '#F5F4F3',
+  ink: '#1C1C1C',
+  muted: '#666361',
+  line: '#DFDDDB',
+  accent: '#1C1C1C',
+  onAccent: '#FFFFFF',
+
+  icon: '#222222',
+  placeholder: '#BDBDBD',
+  outline: '#DEDEDE',
+  tabIcon: '#151515',
+  tabLabel: '#6C6C6C',
+  tabLabelActive: '#525252',
+  tabActiveBackground: '#EFEEEC',
+  shade: 'rgba(0, 0, 0, 0.35)',
+} as const;
+
+/** 검색창 · 버튼 묶음 바탕에 아주 옅게 까는 세로 그라데이션 */
+export const headerGradient = ['#FFFFFF', '#F8F8F9', '#FDFDFD', '#FFFFFF'] as const;
