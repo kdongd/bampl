@@ -1,5 +1,5 @@
-# PR을 올리거나 main에 합쳐질 때 백엔드를 빌드하고 테스트를 전부 돌린다.
-# 테스트 DB는 Testcontainers가 띄우므로 따로 준비할 것이 없다.
+# PR을 올리거나 main에 합쳐질 때 백엔드와 앱을 각각 검사한다.
+# 백엔드 테스트 DB는 Testcontainers가 띄우므로 따로 준비할 것이 없다.
 name: CI
 
 on:
@@ -36,3 +36,26 @@ jobs:
         with:
           name: test-report
           path: backend/build/reports/tests/test
+
+  mobile:
+    name: 앱 타입·린트·테스트
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # npm 내려받은 파일을 package-lock.json 기준으로 캐시한다
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 타입 검사 · 린트 · 테스트
+        run: npm run check
