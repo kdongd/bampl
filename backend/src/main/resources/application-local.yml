@@ -5,6 +5,9 @@ spring:
     url: jdbc:postgresql://127.0.0.1:5447/bampl
     username: bampl
     password: bampl
+  flyway:
+    # 로컬에서만 예시 매장(db/local)을 함께 넣어 앱 화면을 바로 확인할 수 있게 한다
+    locations: classpath:db/migration,classpath:db/local
   jpa:
     # 개발 중에는 실행되는 SQL을 콘솔에서 보기 좋게 확인한다
     show-sql: true
