@@ -2,12 +2,19 @@ package kr.bampl.venue.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import kr.bampl.venue.dto.VenueListResponse;
+import kr.bampl.venue.dto.VenueSearchCondition;
 import kr.bampl.venue.dto.VenueDetailResponse;
 import kr.bampl.venue.service.VenueService;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "매장", description = "손님용 매장 조회")
@@ -17,6 +24,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class VenueController {
 
     private final VenueService venueService;
+
+    @Operation(summary = "매장 목록", description = "공개된 매장을 조건으로 검색한다. 다음 페이지는 응답의 nextCursor를 cursor로 보낸다.")
+    @GetMapping
+    public VenueListResponse getVenues(
+            @Valid @ParameterObject VenueSearchCondition condition,
+            @RequestParam(required = false) Long cursor,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return venueService.getVenues(condition, cursor, size);
+    }
 
     @Operation(summary = "매장 상세", description = "가격, 영업시간, 앞으로 2주 휴무일을 함께 준다.")
     @GetMapping("/{venueId}")

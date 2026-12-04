@@ -1,9 +1,12 @@
 package kr.bampl.global.exception;
 
 import java.util.List;
+import java.util.stream.Stream;
 import kr.bampl.global.exception.ErrorResponse.FieldError;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindException;
+import org.springframework.validation.method.ParameterErrors;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -29,14 +32,14 @@ public class GlobalExceptionHandler {
         return toResponse(ErrorCode.INVALID_INPUT, errors);
     }
 
-    /** @RequestParam, @PathVariable 값이 검증에 실패했을 때 (예: size=101) */
+    /**
+     * 컨트롤러 메서드 파라미터 검증에 실패했을 때 (예: size=101)
+     * 객체로 받은 값(검색 조건 등)은 그 안의 필드 이름으로, 나머지는 파라미터 이름으로 알려 준다.
+     */
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ResponseEntity<ErrorResponse> handleMethodValidation(HandlerMethodValidationException e) {
         List<FieldError> errors = e.getParameterValidationResults().stream()
-                .flatMap(result -> result.getResolvableErrors().stream()
-                        .map(error -> new FieldError(
-                                result.getMethodParameter().getParameterName(),
-                                error.getDefaultMessage())))
+                .flatMap(this::toFieldErrors)
                 .toList();
         return toResponse(ErrorCode.INVALID_INPUT, errors);
     }
@@ -45,6 +48,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
         return toResponse(ErrorCode.INVALID_INPUT, List.of(new FieldError(e.getName(), "형식이 올바르지 않습니다.")));
+    }
+
+    private Stream<FieldError> toFieldErrors(ParameterValidationResult result) {
+        if (result instanceof ParameterErrors parameterErrors) {
+            return parameterErrors.getFieldErrors().stream()
+                    .map(error -> new FieldError(error.getField(), error.getDefaultMessage()));
+        }
+        String parameterName = result.getMethodParameter().getParameterName();
+        return result.getResolvableErrors().stream()
+                .map(error -> new FieldError(parameterName, error.getDefaultMessage()));
     }
 
     private ResponseEntity<ErrorResponse> toResponse(ErrorCode errorCode, List<FieldError> errors) {
