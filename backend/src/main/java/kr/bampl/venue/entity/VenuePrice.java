@@ -58,12 +58,17 @@ public class VenuePrice {
         return price;
     }
 
-    public boolean isVariable() {
-        return minWon == null;
-    }
-
-    public boolean isFree() {
-        return minWon != null && minWon == 0 && (maxWon == null || maxWon == 0);
+    public PriceType getType() {
+        if (minWon == null) {
+            return PriceType.VARIABLE;
+        }
+        if (minWon == 0 && (maxWon == null || maxWon == 0)) {
+            return PriceType.FREE;
+        }
+        if (maxWon == null || maxWon.equals(minWon)) {
+            return PriceType.FIXED;
+        }
+        return PriceType.RANGE;
     }
 
     void assignTo(Venue venue) {

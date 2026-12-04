@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import jakarta.persistence.EntityManager;
 import java.time.DayOfWeek;
+import kr.bampl.venue.entity.PriceType;
 import kr.bampl.venue.entity.Venue;
 import kr.bampl.venue.entity.VenueCategory;
 import kr.bampl.venue.entity.VenueHour;
@@ -41,7 +42,7 @@ class VenueRepositoryTest {
         assertThat(found.getStatus()).isEqualTo(VenueStatus.DRAFT);
         assertThat(found.getCreatedAt()).isNotNull();
         assertThat(found.getMoods()).containsExactly("조용한");
-        assertThat(found.getPrices()).extracting(VenuePrice::isVariable).containsExactly(false, true);
+        assertThat(found.getPrices()).extracting(VenuePrice::getType).containsExactly(PriceType.RANGE, PriceType.VARIABLE);
         assertThat(found.getHours()).singleElement().satisfies(hour -> {
             assertThat(hour.getDayOfWeek()).isEqualTo(DayOfWeek.FRIDAY);
             assertThat(hour.endsNextDay()).isTrue();
