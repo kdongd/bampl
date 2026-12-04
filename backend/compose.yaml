@@ -1,0 +1,22 @@
+# 로컬 개발용 PostgreSQL — 접속 정보는 application-local.yml과 같다
+name: bampl
+services:
+  db:
+    image: postgres:17
+    ports:
+      # 내 컴퓨터에서만 접속되도록 127.0.0.1로 연다
+      - "127.0.0.1:5447:5432"
+    environment:
+      POSTGRES_DB: bampl
+      POSTGRES_USER: bampl
+      POSTGRES_PASSWORD: bampl
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bampl -d bampl"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db-data:

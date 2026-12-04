@@ -1,0 +1,16 @@
+# 모든 환경에 공통으로 쓰는 설정
+spring:
+  application:
+    name: bampl
+  profiles:
+    # 프로필을 따로 지정하지 않으면 로컬 설정(application-local.yml)으로 실행한다
+    default: local
+  jpa:
+    # 응답을 만드는 단계에서 DB를 몰래 다시 조회하지 않도록 끈다
+    open-in-view: false
+    hibernate:
+      # 테이블은 Flyway가 만들고, JPA는 엔티티와 테이블이 맞는지만 검사한다
+      ddl-auto: validate
+
+server:
+  port: 8187

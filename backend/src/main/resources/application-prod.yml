@@ -1,0 +1,7 @@
+# 운영 설정 — 접속 정보는 서버 환경 변수로만 받는다
+# 기본값을 두지 않아서 하나라도 빠지면 서버가 아예 켜지지 않는다 (엉뚱한 DB에 붙는 사고 방지)
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
