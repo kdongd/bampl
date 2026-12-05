@@ -1,8 +1,14 @@
-# 운영 서버 이미지. 먼저 ./gradlew bootJar로 build/libs/bampl.jar를 만든 뒤 이 폴더에서 빌드한다
+# 운영 서버 이미지. 이 폴더에서 빌드하기 전에 두 가지를 먼저 만든다
+# - ./gradlew bootJar → build/libs/bampl.jar
+# - mobile 폴더에서 npx expo export --platform web --output-dir ../backend/build/web → 앱의 웹 버전
 FROM eclipse-temurin:21-jre
 
 WORKDIR /app
 COPY build/libs/bampl.jar app.jar
+
+# 앱의 웹 버전. 서버가 https://bampl.kr 첫 화면으로 보여 준다 (WebAppConfig)
+COPY build/web web
+ENV BAMPL_WEB_DIR=/app/web
 
 # 관리자 권한 없이 실행한다
 USER 10001:10001
