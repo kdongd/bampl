@@ -1,36 +1,22 @@
-import Feather from '@expo/vector-icons/Feather';
 import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { SearchButton } from '@/components/SearchButton';
 import { Touchable } from '@/components/Touchable';
 import { colors, headerGradient, screenPadding, touchSize } from '@/theme';
 
 type Props = {
-  query: string;
-  onChangeQuery: (text: string) => void;
   onOpenMenu: () => void;
   onOpenNotifications: () => void;
   onOpenSaved: () => void;
 };
 
-/** 홈 맨 위: 왼쪽 검색창, 오른쪽 메뉴 · 알림 · 세이브 묶음 (로고 없음) */
-export function HomeHeader({ query, onChangeQuery, onOpenMenu, onOpenNotifications, onOpenSaved }: Props) {
+/** 홈 맨 위: 왼쪽 검색칸(누르면 검색 화면), 오른쪽 메뉴 · 알림 · 세이브 묶음 (로고 없음) */
+export function HomeHeader({ onOpenMenu, onOpenNotifications, onOpenSaved }: Props) {
   return (
     <View style={styles.header}>
-      <View style={styles.search}>
-        <LinearGradient pointerEvents="none" colors={headerGradient} style={StyleSheet.absoluteFill} />
-        <Feather name="search" size={16} color={colors.icon} />
-        <TextInput
-          accessibilityLabel="매장 검색"
-          placeholder="매장명, 동네, 업종 검색"
-          placeholderTextColor={colors.placeholder}
-          value={query}
-          onChangeText={onChangeQuery}
-          returnKeyType="search"
-          style={styles.input}
-        />
-      </View>
+      <SearchButton style={styles.search} />
 
       <View style={styles.actions}>
         <LinearGradient pointerEvents="none" colors={headerGradient} style={StyleSheet.absoluteFill} />
@@ -66,8 +52,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding,
     paddingVertical: 2,
   },
-  search: { ...pill, flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 12, gap: 6 },
-  input: { flex: 1, minWidth: 0, height: touchSize, paddingVertical: 0, fontSize: 14, color: colors.icon },
+  search: { flex: 1, minWidth: 0 },
   actions: { ...pill, width: '41.3%', minWidth: 132 },
   action: { flex: 1, minHeight: touchSize, alignItems: 'center', justifyContent: 'center' },
 });
