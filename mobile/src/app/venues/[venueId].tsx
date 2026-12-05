@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/client';
 import { getVenue, getVenueReviews, type VenueDetail } from '@/api/venues';
 import { BackHeader } from '@/components/Headers';
+import { DetailSkeleton } from '@/components/Skeleton';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { MenuRow } from '@/components/venue/detail/MenuRow';
@@ -51,6 +52,11 @@ const BAR_HEIGHT = 48;
 const TAB_HEIGHT = 44;
 
 /** 매장 상세: 꽉 찬 사진 · 이름과 영업시간 · 바로가기 버튼 · 홈 / 메뉴 / 사진 / 리뷰 탭 */
+/** 맨 위 사진 높이: 화면 너비의 80% (웹에서 너무 커지지 않게 600 기준) */
+function detailPhotoHeight(width: number) {
+  return Math.round(Math.min(width, 600) * 0.8);
+}
+
 export default function VenueDetailScreen() {
   const { venueId } = useLocalSearchParams<{ venueId: string }>();
   const id = Number(venueId);
@@ -63,6 +69,7 @@ export default function VenueDetailScreen() {
     enabled: Number.isInteger(id),
   });
 
+  const { width } = useWindowDimensions();
   const notFound = !Number.isInteger(id) || (venue.error instanceof ApiError && venue.error.status === 404);
 
   if (venue.data) return <Detail venue={venue.data} />;
@@ -74,7 +81,7 @@ export default function VenueDetailScreen() {
       ) : venue.isError ? (
         <ErrorView message={t.loadError} onRetry={() => venue.refetch()} />
       ) : (
-        <LoadingView />
+        <DetailSkeleton photoHeight={detailPhotoHeight(width)} />
       )}
     </View>
   );
@@ -105,7 +112,7 @@ function Detail({ venue }: { venue: VenueDetail }) {
     });
   }, [venue.id, venue.name, venue.categoryLabel, venue.neighborhood, venue.photoUrls]);
 
-  const photoHeight = Math.round(Math.min(width, 600) * 0.8);
+  const photoHeight = detailPhotoHeight(width);
   /** 탭이 위 머리 바로 아래에 닿는 스크롤 위치 */
   // 이 화면은 앱 전체 틀이 이미 상태바 아래에서 시작하므로 위쪽 여백(insets.top)을 다시 빼지 않는다
   const stickAt = tabsY - BAR_HEIGHT;

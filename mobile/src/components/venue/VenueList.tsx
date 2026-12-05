@@ -3,7 +3,8 @@ import type { ReactElement } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { getVenues, type VenueQuery } from '@/api/venues';
-import { EmptyView, ErrorView, LoadingView } from '@/components/StateView';
+import { GridSkeleton, RowsSkeleton } from '@/components/Skeleton';
+import { EmptyView, ErrorView } from '@/components/StateView';
 import { useText } from '@/i18n';
 import { colors, screenPadding } from '@/theme';
 
@@ -53,7 +54,7 @@ export function VenueList({ query, header, emptyMessage, grid = false, badge }: 
       ListHeaderComponent={header}
       ListEmptyComponent={
         venues.isPending ? (
-          <LoadingView />
+          grid ? <GridSkeleton cardWidth={cardWidth} /> : <RowsSkeleton />
         ) : venues.isError ? (
           <ErrorView message={t.loadError} onRetry={() => venues.refetch()} />
         ) : (

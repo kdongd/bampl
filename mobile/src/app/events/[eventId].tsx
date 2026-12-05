@@ -4,14 +4,15 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { getEvent, type EventDetail } from '@/api/events';
 import { DateTile } from '@/components/event/DateTile';
 import { BackHeader } from '@/components/Headers';
 import { RefreshableScroll } from '@/components/RefreshableScroll';
-import { EmptyView, ErrorView, LoadingView } from '@/components/StateView';
+import { DetailSkeleton } from '@/components/Skeleton';
+import { EmptyView, ErrorView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { useEventSave } from '@/hooks/useEventSave';
 import { eventDateText, eventTimeText, repeatText } from '@/format/event';
@@ -28,6 +29,7 @@ export default function EventDetailScreen() {
   // 로그인 여부에 따라 저장 표시가 달라지므로 키에 넣는다
   const event = useQuery({ queryKey: ['events', 'detail', id, signedIn], queryFn: () => getEvent(id), enabled: Number.isInteger(id) });
 
+  const { width } = useWindowDimensions();
   const notFound = !Number.isInteger(id) || (event.error instanceof ApiError && event.error.status === 404);
 
   return (
@@ -36,7 +38,7 @@ export default function EventDetailScreen() {
       {notFound ? (
         <EmptyView message={t.notFound} />
       ) : event.isPending ? (
-        <LoadingView />
+        <DetailSkeleton photoHeight={Math.round(Math.min(width, 600) * 1.25)} />
       ) : event.isError ? (
         <ErrorView message={t.loadError} onRetry={() => event.refetch()} />
       ) : (
