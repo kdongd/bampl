@@ -132,6 +132,9 @@ jobs:
           BAMPL_KAKAO_CLIENT_SECRET: ${{ secrets.BAMPL_KAKAO_CLIENT_SECRET }}
           BAMPL_NAVER_CLIENT_ID: ${{ secrets.BAMPL_NAVER_CLIENT_ID }}
           BAMPL_NAVER_CLIENT_SECRET: ${{ secrets.BAMPL_NAVER_CLIENT_SECRET }}
+          SPRING_MAIL_HOST: ${{ vars.MAIL_HOST }}
+          SPRING_MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          SPRING_MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
         run: |
           # 꼭 있어야 하는 값이 비었으면 배포하지 않는다 (서버가 켜지지 않으므로)
           for name in DB_URL DB_USERNAME DB_PASSWORD AUTH_TOKEN_SECRET STORAGE_PUBLIC_URL SERVER_URL; do
@@ -141,7 +144,7 @@ jobs:
             fi
           done
 
-          # 소셜 키 · 웹 주소처럼 비어도 되는 값은 빼고 넘긴다
+          # 소셜 키 · 웹 주소 · 메일 서버처럼 비어도 되는 값은 빼고 넘긴다 (메일 서버가 없으면 코드를 로그로만 남긴다)
           jq -n --arg container "$CONTAINER_NAME" --arg image "$IMAGE" '{
             ($container): {
               image: $image,
@@ -160,7 +163,10 @@ jobs:
                 BAMPL_KAKAO_CLIENT_ID: env.BAMPL_KAKAO_CLIENT_ID,
                 BAMPL_KAKAO_CLIENT_SECRET: env.BAMPL_KAKAO_CLIENT_SECRET,
                 BAMPL_NAVER_CLIENT_ID: env.BAMPL_NAVER_CLIENT_ID,
-                BAMPL_NAVER_CLIENT_SECRET: env.BAMPL_NAVER_CLIENT_SECRET
+                BAMPL_NAVER_CLIENT_SECRET: env.BAMPL_NAVER_CLIENT_SECRET,
+                SPRING_MAIL_HOST: env.SPRING_MAIL_HOST,
+                SPRING_MAIL_USERNAME: env.SPRING_MAIL_USERNAME,
+                SPRING_MAIL_PASSWORD: env.SPRING_MAIL_PASSWORD
               } | with_entries(select(.value != null and .value != "")))
             }
           }' > "$RUNNER_TEMP/containers.json"
