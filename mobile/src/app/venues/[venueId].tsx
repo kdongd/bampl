@@ -32,6 +32,7 @@ import { VenuePhoto } from '@/components/venue/VenuePhoto';
 import { ratingText } from '@/format/venue';
 import { useVenueSave } from '@/hooks/useVenueSave';
 import { useAuth } from '@/state/Auth';
+import { addRecentVenue } from '@/state/recentVenues';
 import { colors, screenPadding, typography } from '@/theme';
 
 const TABS = [
@@ -93,6 +94,17 @@ function Detail({ venue }: { venue: VenueDetail }) {
   const { notice, show } = useNotice();
   const { saved, toggleSave } = useVenueSave(venue);
   const reviews = useQuery({ queryKey: ['venues', 'reviews', venue.id], queryFn: () => getVenueReviews(venue.id) });
+
+  // 최근 본 매장으로 이 기기에 남긴다 (MY)
+  useEffect(() => {
+    addRecentVenue({
+      id: venue.id,
+      name: venue.name,
+      categoryLabel: venue.categoryLabel,
+      neighborhood: venue.neighborhood,
+      thumbnailUrl: venue.photoUrls[0] ?? null,
+    });
+  }, [venue.id, venue.name, venue.categoryLabel, venue.neighborhood, venue.photoUrls]);
 
   const photoHeight = Math.round(Math.min(width, 600) * 0.8);
   /** 탭이 위 머리 바로 아래에 닿는 스크롤 위치 */
