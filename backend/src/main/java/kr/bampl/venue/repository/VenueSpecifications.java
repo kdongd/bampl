@@ -33,6 +33,11 @@ public final class VenueSpecifications {
         return (root, query, cb) -> cb.greaterThan(root.get("id"), cursor);
     }
 
+    /** 커서 다음 매장부터 (id 내림차순 — 최근 등록 순) */
+    public static Specification<Venue> idLessThan(Long cursor) {
+        return (root, query, cb) -> cb.lessThan(root.get("id"), cursor);
+    }
+
     public static Specification<Venue> neighborhoodEquals(Long neighborhoodId) {
         return (root, query, cb) -> cb.equal(root.get("neighborhood").get("id"), neighborhoodId);
     }
