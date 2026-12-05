@@ -12,6 +12,10 @@ export const colors = {
   onAccent: '#FFFFFF',
   /** 검은 바탕 위 보조 글자 */
   onAccentMuted: 'rgba(255, 255, 255, 0.7)',
+  /** 사진 위 작은 알약 (예: 1 / 3) 바탕 */
+  onPhotoPill: 'rgba(255, 255, 255, 0.22)',
+  /** 사진 위 흰 동그라미 버튼 (세이브) */
+  onPhotoButton: 'rgba(255, 255, 255, 0.92)',
   /** 지도의 내 위치 (점 · 버튼) */
   myLocation: '#2F80ED',
 
@@ -27,3 +31,6 @@ export const colors = {
 
 /** 검색창 · 버튼 묶음 바탕에 아주 옅게 까는 세로 그라데이션 */
 export const headerGradient = ['#FFFFFF', '#F8F8F9', '#FDFDFD', '#FFFFFF'] as const;
+
+/** 사진 위 글자가 잘 보이게 사진 아래쪽을 어둡게 까는 그라데이션 */
+export const photoShade = ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.78)'] as const;
