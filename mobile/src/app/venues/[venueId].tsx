@@ -199,9 +199,7 @@ function Detail({ venue }: { venue: VenueDetail }) {
                     label={`${tag.label} ${tag.count}명, 리뷰 보기`}
                     onPress={() => changeTab('reviews')}
                     style={styles.topTag}>
-                    <Text numberOfLines={1} style={styles.topTagText}>
-                      {tag.label}
-                    </Text>
+                    <Text style={styles.topTagText}>{shortTagLabel(tag.label)}</Text>
                     <Text style={styles.topTagCount}>{tag.count}</Text>
                   </Touchable>
                 ))}
@@ -283,10 +281,15 @@ function Detail({ venue }: { venue: VenueDetail }) {
 
 /** 이름 옆에 보여 줄 리뷰 태그 수 */
 const TOP_TAG_COUNT = 3;
-/** 리뷰 태그 칸 너비: 한글 6자 정도와 개수가 들어간다 */
-const TOP_TAG_WIDTH = 104;
+/** 이름 옆 리뷰 태그는 이 글자 수까지만 보여 주고 나머지는 … */
+const TOP_TAG_LENGTH = 6;
 
 /** 리뷰에서 많이 고른 태그 (많은 순, 고른 사람이 있는 것만). 리뷰가 없으면 빈 목록 */
+/** 긴 태그 이름 줄이기: "인테리어가 멋져요" → "인테리어가…" */
+function shortTagLabel(label: string) {
+  return label.length > TOP_TAG_LENGTH ? `${label.slice(0, TOP_TAG_LENGTH).trimEnd()}…` : label;
+}
+
 function topTags(reviews: Awaited<ReturnType<typeof getVenueReviews>> | undefined) {
   return (reviews?.tags ?? []).filter((tag) => tag.count > 0).slice(0, TOP_TAG_COUNT);
 }
@@ -508,22 +511,21 @@ const styles = StyleSheet.create({
   roundActive: { backgroundColor: colors.ink },
   info: { paddingHorizontal: screenPadding, paddingTop: 18 },
   meta: { fontSize: 14, color: colors.muted },
-  /** 왼쪽은 동네 · 이름 · 별점, 오른쪽 끝에는 많이 고른 리뷰 태그를 같은 너비로 세로로 작게 (긴 이름은 …) */
+  /** 왼쪽은 동네 · 이름 · 별점, 오른쪽 끝에는 많이 고른 리뷰 태그를 왼쪽 줄 맞춰 세로로 작게 (긴 이름은 …) */
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   titleText: { flex: 1 },
   name: { marginTop: 4, fontSize: 28, fontWeight: '800', letterSpacing: -0.8, color: colors.ink },
-  topTags: { width: TOP_TAG_WIDTH, gap: 4, paddingTop: 2 },
+  topTags: { alignItems: 'flex-start', gap: 4, paddingTop: 2 },
   topTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 6,
+    gap: 4,
     height: 22,
     paddingHorizontal: 8,
     borderRadius: 11,
     backgroundColor: colors.panel,
   },
-  topTagText: { flexShrink: 1, fontSize: 11, fontWeight: '600', color: colors.ink },
+  topTagText: { fontSize: 11, fontWeight: '600', color: colors.ink },
   topTagCount: { fontSize: 11, color: colors.muted },
   ratingRow: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
   rating: { fontSize: 14, fontWeight: '600', color: colors.ink },
