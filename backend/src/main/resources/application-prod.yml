@@ -5,6 +5,17 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+  # 메일 서버 주소 · 계정은 SPRING_MAIL_HOST · SPRING_MAIL_USERNAME · SPRING_MAIL_PASSWORD 환경 변수로 받는다.
+  # 주소가 없으면 메일 대신 서버 로그에 코드를 찍는다 (MailConfig)
+  mail:
+    port: 587
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 
 bampl:
   storage:
