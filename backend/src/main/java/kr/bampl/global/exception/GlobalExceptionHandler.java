@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 /**
  * 컨트롤러에서 나온 예외를 ErrorResponse 모양으로 바꿔 응답한다.
@@ -48,6 +50,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
         return toResponse(ErrorCode.INVALID_INPUT, List.of(new FieldError(e.getName(), "형식이 올바르지 않습니다.")));
+    }
+
+    /** 올린 파일이 spring.servlet.multipart.max-file-size보다 클 때 */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleTooLarge(MaxUploadSizeExceededException e) {
+        return toResponse(ErrorCode.IMAGE_TOO_LARGE, List.of());
+    }
+
+    /** 파일 칸(예: image)을 빼고 보냈을 때 */
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ErrorResponse> handleMissingPart(MissingServletRequestPartException e) {
+        return toResponse(ErrorCode.INVALID_INPUT, List.of(new FieldError(e.getRequestPartName(), "파일이 필요합니다.")));
     }
 
     private Stream<FieldError> toFieldErrors(ParameterValidationResult result) {

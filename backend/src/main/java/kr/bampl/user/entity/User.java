@@ -40,6 +40,10 @@ public class User extends BaseTimeEntity {
     @Column(length = 12)
     private String nickname;
 
+    /** 프로필 사진의 저장 위치 (올리지 않았으면 null) */
+    @Column(length = 300)
+    private String profileImageKey;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private UserRole role;
@@ -100,12 +104,18 @@ public class User extends BaseTimeEntity {
     }
 
     /** 탈퇴: 개인정보(이메일 · 비밀번호 · 닉네임 · 소셜 연결)를 지우고 상태만 남긴다. 같은 이메일로 다시 가입할 수 있다. */
+    /** 프로필 사진을 바꾸거나(위치) 지운다(null) */
+    public void changeProfileImage(String key) {
+        profileImageKey = key;
+    }
+
     public void withdraw(Instant now) {
         status = UserStatus.WITHDRAWN;
         withdrawnAt = now;
         email = null;
         passwordHash = null;
         nickname = null;
+        profileImageKey = null;
         socialAccounts.clear();
     }
 }

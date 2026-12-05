@@ -1,3 +1,6 @@
+import { File } from 'expo-file-system';
+import { Platform } from 'react-native';
+
 import type { SocialProvider } from '@/auth/types';
 
 import { request } from './client';
@@ -9,6 +12,8 @@ export type Me = {
   email: string | null;
   /** 닉네임 (정하지 않았으면 null) */
   nickname: string | null;
+  /** 프로필 사진 주소 (올리지 않았으면 null) */
+  profileImageUrl: string | null;
   providers: ('GOOGLE' | 'KAKAO' | 'NAVER')[];
   hasPassword: boolean;
   role: 'USER' | 'ADMIN';
@@ -54,3 +59,17 @@ export const updateNickname = (nickname: string) =>
   request<Me>('/api/me', { ...json({ nickname }), method: 'PATCH', auth: true });
 
 export const withdraw = () => request<void>('/api/me', { method: 'DELETE', auth: true });
+
+/** 프로필 사진 올리기: 폰에 있는 JPEG 파일(uri)을 image 칸에 담아 보낸다 */
+export async function uploadProfileImage(uri: string): Promise<Me> {
+  const body = new FormData();
+  if (Platform.OS === 'web') {
+    body.append('image', await (await fetch(uri)).blob(), 'profile.jpg');
+  } else {
+    // 앱의 fetch는 { uri, name, type } 모양을 읽지 못해서, 파일 내용을 직접 읽는 File로 넘긴다
+    body.append('image', new File(uri) as unknown as Blob, 'profile.jpg');
+  }
+  return request<Me>('/api/me/profile-image', { method: 'PUT', body, auth: true });
+}
+
+export const removeProfileImage = () => request<Me>('/api/me/profile-image', { method: 'DELETE', auth: true });

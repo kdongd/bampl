@@ -38,6 +38,14 @@
           "locationWhenInUsePermission": "가까운 매장을 거리순으로 보여 주기 위해 지금 위치를 사용해요."
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "프로필 사진으로 쓸 사진을 고르기 위해 사진 보관함을 사용해요.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "expo-secure-store",
       "expo-web-browser"
     ],
