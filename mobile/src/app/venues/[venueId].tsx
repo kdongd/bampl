@@ -179,9 +179,21 @@ function Detail({ venue }: { venue: VenueDetail }) {
           <Text style={styles.meta}>
             {venue.neighborhood.name} · {venue.categoryLabel}
           </Text>
-          <Text accessibilityRole="header" style={styles.name}>
-            {venue.name}
-          </Text>
+          <View style={styles.nameRow}>
+            <Text accessibilityRole="header" style={styles.name}>
+              {venue.name}
+            </Text>
+            {topTags(reviews.data).map((tag) => (
+              <Touchable
+                key={tag.value}
+                label={`${tag.label} ${tag.count}명, 리뷰 보기`}
+                onPress={() => changeTab('reviews')}
+                style={styles.topTag}>
+                <Text style={styles.topTagText}>{tag.label}</Text>
+                <Text style={styles.topTagCount}>{tag.count}</Text>
+              </Touchable>
+            ))}
+          </View>
           {ratingText(venue.rating) && (
             <Touchable label="리뷰 보기" onPress={() => changeTab('reviews')} style={styles.ratingRow}>
               <Feather name="star" size={14} color={colors.ink} />
@@ -259,6 +271,14 @@ function Detail({ venue }: { venue: VenueDetail }) {
       <PhotoViewer urls={venue.photoUrls} start={viewer} onClose={() => setViewer(null)} />
     </View>
   );
+}
+
+/** 이름 옆에 보여 줄 리뷰 태그 수 */
+const TOP_TAG_COUNT = 3;
+
+/** 리뷰에서 많이 고른 태그 (많은 순, 고른 사람이 있는 것만). 리뷰가 없으면 빈 목록 */
+function topTags(reviews: Awaited<ReturnType<typeof getVenueReviews>> | undefined) {
+  return (reviews?.tags ?? []).filter((tag) => tag.count > 0).slice(0, TOP_TAG_COUNT);
 }
 
 function HomeTab({
@@ -478,7 +498,20 @@ const styles = StyleSheet.create({
   roundActive: { backgroundColor: colors.ink },
   info: { paddingHorizontal: screenPadding, paddingTop: 18 },
   meta: { fontSize: 14, color: colors.muted },
-  name: { marginTop: 4, fontSize: 28, fontWeight: '800', letterSpacing: -0.8, color: colors.ink },
+  /** 이름 옆 빈 곳에 리뷰 태그를 붙이고, 자리가 모자라면 다음 줄로 */
+  nameRow: { marginTop: 4, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 6 },
+  name: { marginRight: 4, fontSize: 28, fontWeight: '800', letterSpacing: -0.8, color: colors.ink },
+  topTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    backgroundColor: colors.panel,
+  },
+  topTagText: { fontSize: 13, fontWeight: '600', color: colors.ink },
+  topTagCount: { fontSize: 12, color: colors.muted },
   ratingRow: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
   rating: { fontSize: 14, fontWeight: '600', color: colors.ink },
   addressRow: { marginTop: 12, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6 },
