@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class EmailCodeService {
 
-    static final Duration VALID_FOR = Duration.ofMinutes(10);
+    public static final Duration VALID_FOR = Duration.ofMinutes(10);
     static final Duration RESEND_AFTER = Duration.ofMinutes(1);
 
     private final EmailCodeRepository emailCodeRepository;

@@ -29,8 +29,15 @@ management:
     health:
       # DB 연결까지 확인하지만, 밖에는 UP · DOWN만 보여 준다
       show-details: never
+  health:
+    mail:
+      # 메일 서버가 잠깐 안 돼도 서버 전체를 고장으로 보지 않는다 (배포가 실패하지 않게)
+      enabled: false
 
 bampl:
+  mail:
+    # 확인 코드 메일의 보내는 사람
+    from: 밤플 <no-reply@bampl.kr>
   storage:
     # 사진 저장소 주소. 로컬 · 테스트는 가짜 주소, 운영은 application-prod.yml에서 환경 변수로 받는다
     public-url: http://127.0.0.1:8187/files

@@ -1,7 +1,7 @@
 package kr.bampl.auth.mail;
 
 /**
- * 메일 보내기. 로컬 · 테스트는 로그로 대신하고, 운영 발송 서비스는 첫 배포 때 이 자리에 끼운다.
+ * 메일 보내기. 메일 서버(spring.mail.host)를 정했으면 SMTP로 보내고, 아니면 로그로 대신한다 ({@link MailConfig}).
  */
 public interface EmailSender {
 
