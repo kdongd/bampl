@@ -176,30 +176,38 @@ function Detail({ venue }: { venue: VenueDetail }) {
         />
 
         <View style={styles.info}>
-          <Text style={styles.meta}>
-            {venue.neighborhood.name} · {venue.categoryLabel}
-          </Text>
-          <View style={styles.nameRow}>
-            <Text accessibilityRole="header" style={styles.name}>
-              {venue.name}
-            </Text>
-            {topTags(reviews.data).map((tag) => (
-              <Touchable
-                key={tag.value}
-                label={`${tag.label} ${tag.count}명, 리뷰 보기`}
-                onPress={() => changeTab('reviews')}
-                style={styles.topTag}>
-                <Text style={styles.topTagText}>{tag.label}</Text>
-                <Text style={styles.topTagCount}>{tag.count}</Text>
-              </Touchable>
-            ))}
+          <View style={styles.titleRow}>
+            <View style={styles.titleText}>
+              <Text style={styles.meta}>
+                {venue.neighborhood.name} · {venue.categoryLabel}
+              </Text>
+              <Text accessibilityRole="header" style={styles.name}>
+                {venue.name}
+              </Text>
+              {ratingText(venue.rating) && (
+                <Touchable label="리뷰 보기" onPress={() => changeTab('reviews')} style={styles.ratingRow}>
+                  <Feather name="star" size={14} color={colors.ink} />
+                  <Text style={styles.rating}>{ratingText(venue.rating)}</Text>
+                </Touchable>
+              )}
+            </View>
+            {topTags(reviews.data).length > 0 && (
+              <View style={styles.topTags}>
+                {topTags(reviews.data).map((tag) => (
+                  <Touchable
+                    key={tag.value}
+                    label={`${tag.label} ${tag.count}명, 리뷰 보기`}
+                    onPress={() => changeTab('reviews')}
+                    style={styles.topTag}>
+                    <Text numberOfLines={1} style={styles.topTagText}>
+                      {tag.label}
+                    </Text>
+                    <Text style={styles.topTagCount}>{tag.count}</Text>
+                  </Touchable>
+                ))}
+              </View>
+            )}
           </View>
-          {ratingText(venue.rating) && (
-            <Touchable label="리뷰 보기" onPress={() => changeTab('reviews')} style={styles.ratingRow}>
-              <Feather name="star" size={14} color={colors.ink} />
-              <Text style={styles.rating}>{ratingText(venue.rating)}</Text>
-            </Touchable>
-          )}
 
           <View style={styles.addressRow}>
             <Feather name="map-pin" size={15} color={colors.muted} />
@@ -498,20 +506,23 @@ const styles = StyleSheet.create({
   roundActive: { backgroundColor: colors.ink },
   info: { paddingHorizontal: screenPadding, paddingTop: 18 },
   meta: { fontSize: 14, color: colors.muted },
-  /** 이름 옆 빈 곳에 리뷰 태그를 붙이고, 자리가 모자라면 다음 줄로 */
-  nameRow: { marginTop: 4, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 6 },
-  name: { marginRight: 4, fontSize: 28, fontWeight: '800', letterSpacing: -0.8, color: colors.ink },
+  /** 왼쪽은 동네 · 이름 · 별점, 오른쪽 끝에는 많이 고른 리뷰 태그를 세로로 작게 */
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  titleText: { flex: 1 },
+  name: { marginTop: 4, fontSize: 28, fontWeight: '800', letterSpacing: -0.8, color: colors.ink },
+  topTags: { maxWidth: 120, alignItems: 'flex-end', gap: 4, paddingTop: 2 },
   topTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    height: 28,
-    paddingHorizontal: 10,
-    borderRadius: 14,
+    gap: 3,
+    maxWidth: '100%',
+    height: 22,
+    paddingHorizontal: 8,
+    borderRadius: 11,
     backgroundColor: colors.panel,
   },
-  topTagText: { fontSize: 13, fontWeight: '600', color: colors.ink },
-  topTagCount: { fontSize: 12, color: colors.muted },
+  topTagText: { flexShrink: 1, fontSize: 11, fontWeight: '600', color: colors.ink },
+  topTagCount: { fontSize: 11, color: colors.muted },
   ratingRow: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
   rating: { fontSize: 14, fontWeight: '600', color: colors.ink },
   addressRow: { marginTop: 12, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6 },
