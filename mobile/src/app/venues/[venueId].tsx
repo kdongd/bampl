@@ -108,7 +108,8 @@ function Detail({ venue }: { venue: VenueDetail }) {
 
   const photoHeight = Math.round(Math.min(width, 600) * 0.8);
   /** 탭이 위 머리 바로 아래에 닿는 스크롤 위치 */
-  const stickAt = tabsY - insets.top - BAR_HEIGHT;
+  // 이 화면은 앱 전체 틀이 이미 상태바 아래에서 시작하므로 위쪽 여백(insets.top)을 다시 빼지 않는다
+  const stickAt = tabsY - BAR_HEIGHT;
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = tabsY > 0 && event.nativeEvent.contentOffset.y >= stickAt;
@@ -165,7 +166,7 @@ function Detail({ venue }: { venue: VenueDetail }) {
           height={photoHeight}
           onOpen={setViewer}
           overlay={
-            <View style={[styles.photoButtons, { paddingTop: insets.top + 8 }]}>
+            <View style={styles.photoButtons}>
               <RoundButton icon="chevron-left" label="뒤로 가기" onPress={goBack} />
               <View style={styles.photoButtonsRight}>
                 <RoundButton icon="bookmark" label={saved ? '세이브 취소' : '세이브'} active={saved} onPress={toggleSave} />
@@ -250,7 +251,7 @@ function Detail({ venue }: { venue: VenueDetail }) {
       </ScrollView>
 
       {stuck && (
-        <View style={[styles.stuck, { paddingTop: insets.top }]}>
+        <View style={styles.stuck}>
           <View style={styles.stuckBar}>
             <Touchable label="뒤로 가기" onPress={goBack} style={styles.stuckButton}>
               <Feather name="chevron-left" size={25} color={colors.ink} />
@@ -493,7 +494,7 @@ async function shareVenue(venue: VenueDetail): Promise<string | null> {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 48 },
-  photoButtons: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 },
+  photoButtons: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 12 },
   photoButtonsRight: { flexDirection: 'row', gap: 8 },
   round: {
     width: 38,
