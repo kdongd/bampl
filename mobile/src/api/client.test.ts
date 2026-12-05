@@ -1,6 +1,9 @@
+import { getTokens, setTokens } from '@/auth/session';
+
 import { ApiError, request, toQueryString } from './client';
 
 jest.mock('./origin', () => ({ getApiOrigin: () => 'http://test.local' }));
+jest.mock('@/auth/storage', () => ({ loadTokens: async () => null, saveTokens: async () => undefined }));
 
 const fetchMock = jest.fn();
 globalThis.fetch = fetchMock;
@@ -74,5 +77,44 @@ describe('request', () => {
 
     expect(error.isNetwork).toBe(true);
     expect(error.message).toBe('연결을 확인하고 다시 시도해 주세요.');
+  });
+});
+
+describe('로그인 토큰', () => {
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  const authOf = (init: RequestInit) => (init.headers as Record<string, string>).Authorization;
+
+  beforeEach(() => setTokens({ accessToken: 'old-access', refreshToken: 'old-refresh' }));
+  afterEach(() => setTokens(null));
+
+  it('auth 요청에 접근 토큰을 붙인다', async () => {
+    respond(200, { id: 1 });
+
+    await request('/api/me', { auth: true });
+
+    expect(authOf(fetchMock.mock.calls[0][1])).toBe('Bearer old-access');
+  });
+
+  it('여러 요청이 동시에 만료돼도 토큰은 한 번만 다시 받고, 원래 요청을 이어서 보낸다', async () => {
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      if (url.endsWith('/api/auth/refresh')) return json(200, { accessToken: 'new-access', refreshToken: 'new-refresh' });
+      return authOf(init) === 'Bearer new-access' ? json(200, { ok: url }) : json(401, { code: 'UNAUTHORIZED', message: '로그인이 필요합니다.' });
+    });
+
+    const results = await Promise.all([request('/api/me', { auth: true }), request('/api/me/saves', { auth: true })]);
+
+    expect(results).toEqual([{ ok: 'http://test.local/api/me' }, { ok: 'http://test.local/api/me/saves' }]);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/auth/refresh'))).toHaveLength(1);
+    expect(getTokens()).toEqual({ accessToken: 'new-access', refreshToken: 'new-refresh' });
+  });
+
+  it('로그인 유지 토큰도 만료됐으면 로그아웃 상태가 된다', async () => {
+    fetchMock.mockImplementation(async () => json(401, { code: 'UNAUTHORIZED', message: '로그인이 필요합니다.' }));
+
+    const error = await captureError(request('/api/me', { auth: true }));
+
+    expect(error.code).toBe('UNAUTHORIZED');
+    expect(getTokens()).toBeNull();
   });
 });

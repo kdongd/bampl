@@ -1,3 +1,6 @@
+import { getTokens, setTokens } from '@/auth/session';
+import type { Tokens } from '@/auth/types';
+
 import { getApiOrigin } from './origin';
 
 /** 서버의 에러 응답 모양 — 백엔드 ErrorResponse와 같다. */
@@ -48,22 +51,73 @@ async function readError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, 'UNKNOWN', '잠시 후 다시 시도해 주세요.');
 }
 
-/**
- * 모든 API 요청이 지나는 한 곳. 화면은 fetch를 직접 쓰지 않는다.
- * 실패는 항상 ApiError로 바꿔서 던진다.
- */
-export async function request<T>(path: string, options: RequestInit & { query?: Query } = {}): Promise<T> {
-  const { query, headers, ...init } = options;
-  let response: Response;
+type Options = RequestInit & {
+  query?: Query;
+  /** 로그인 토큰을 붙인다. 접근 토큰이 만료됐으면 한 번 다시 받고 이어서 보낸다. */
+  auth?: boolean;
+};
+
+async function send(path: string, { query, headers, auth, ...init }: Options, accessToken?: string) {
   try {
-    response = await fetch(getApiOrigin() + path + toQueryString(query), {
+    return await fetch(getApiOrigin() + path + toQueryString(query), {
       ...init,
-      headers: { Accept: 'application/json', ...headers },
+      headers: {
+        Accept: 'application/json',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...headers,
+      },
       signal: init.signal ?? AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
     throw NETWORK_ERROR;
   }
+}
+
+let refreshing: Promise<Tokens | null> | null = null;
+
+/**
+ * 로그인 유지 토큰으로 새 토큰을 받는다.
+ * 여러 요청이 동시에 만료돼도 서버에는 한 번만 묻고, 모두 같은 결과를 기다린다.
+ * 유지 토큰도 만료 · 폐기됐으면 로그아웃 상태로 바꾼다.
+ */
+export function refreshTokens(): Promise<Tokens | null> {
+  refreshing ??= (async () => {
+    const current = getTokens();
+    if (!current) return null;
+    const response = await send('/api/auth/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: current.refreshToken }),
+    });
+    if (response.status === 401) {
+      await setTokens(null);
+      return null;
+    }
+    if (!response.ok) throw await readError(response);
+    const next = (await response.json()) as Tokens;
+    await setTokens(next);
+    return next;
+  })().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+/**
+ * 모든 API 요청이 지나는 한 곳. 화면은 fetch를 직접 쓰지 않는다.
+ * 실패는 항상 ApiError로 바꿔서 던진다.
+ */
+export async function request<T>(path: string, options: Options = {}): Promise<T> {
+  const used = options.auth ? getTokens()?.accessToken : undefined;
+  let response = await send(path, options, used);
+
+  if (response.status === 401 && used) {
+    // 그사이 다른 요청이 이미 새로 받았으면 그 토큰으로, 아니면 직접 한 번 받는다
+    const latest = getTokens();
+    const next = latest && latest.accessToken !== used ? latest : await refreshTokens();
+    if (next) response = await send(path, options, next.accessToken);
+  }
+
   if (!response.ok) throw await readError(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
