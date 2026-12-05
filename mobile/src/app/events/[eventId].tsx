@@ -15,6 +15,7 @@ import { EmptyView, ErrorView, LoadingView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { useEventSave } from '@/hooks/useEventSave';
 import { eventDateText, eventTimeText, repeatText } from '@/format/event';
+import { useText } from '@/i18n';
 import { useAuth } from '@/state/Auth';
 import { colors, screenPadding, touchSize } from '@/theme';
 
@@ -23,6 +24,7 @@ export default function EventDetailScreen() {
   const { eventId } = useLocalSearchParams<{ eventId: string }>();
   const id = Number(eventId);
   const { signedIn } = useAuth();
+  const t = useText().event.detail;
   // 로그인 여부에 따라 저장 표시가 달라지므로 키에 넣는다
   const event = useQuery({ queryKey: ['events', 'detail', id, signedIn], queryFn: () => getEvent(id), enabled: Number.isInteger(id) });
 
@@ -30,13 +32,13 @@ export default function EventDetailScreen() {
 
   return (
     <View style={styles.screen}>
-      <BackHeader title="행사" />
+      <BackHeader title={t.title} />
       {notFound ? (
-        <EmptyView message="지금은 볼 수 없는 행사예요." />
+        <EmptyView message={t.notFound} />
       ) : event.isPending ? (
         <LoadingView />
       ) : event.isError ? (
-        <ErrorView message="행사 정보를 불러오지 못했어요." onRetry={() => event.refetch()} />
+        <ErrorView message={t.loadError} onRetry={() => event.refetch()} />
       ) : (
         <RefreshableScroll
           refreshing={event.isRefetching}
@@ -50,7 +52,8 @@ export default function EventDetailScreen() {
 }
 
 function Detail({ event }: { event: EventDetail }) {
-  const repeat = repeatText(event);
+  const t = useText().event;
+  const repeat = repeatText(event, t);
   const next = event.upcoming[0];
   const venueId = event.place.venueId;
   const { saved, toggleSave } = useEventSave(event);
@@ -65,7 +68,7 @@ function Detail({ event }: { event: EventDetail }) {
         <View style={styles.titleRow}>
           <Text style={styles.title}>{event.title}</Text>
           <Touchable
-            label={saved ? '행사 저장 취소' : '행사 저장'}
+            label={saved ? t.detail.unsave : t.detail.save}
             selected={saved}
             onPress={toggleSave}
             style={styles.save}>
@@ -74,13 +77,13 @@ function Detail({ event }: { event: EventDetail }) {
         </View>
         {next && (
           <Text style={styles.when}>
-            {eventDateText(next.startsAt)} {eventTimeText(next.startsAt, next.endsAt)}
+            {eventDateText(next.startsAt, t)} {eventTimeText(next.startsAt, next.endsAt, t)}
           </Text>
         )}
         {repeat && <Text style={styles.repeat}>{repeat}</Text>}
 
         <Touchable
-          label={venueId ? `${event.place.name} 매장 보기` : event.place.name}
+          label={venueId ? t.detail.viewVenue(event.place.name) : event.place.name}
           role="link"
           disabled={!venueId}
           onPress={() => venueId && router.push(`/venues/${venueId}`)}
@@ -94,27 +97,27 @@ function Detail({ event }: { event: EventDetail }) {
         </Touchable>
 
         {event.bookingUrl && (
-          <Touchable label="예매하기" role="link" onPress={() => void Linking.openURL(event.bookingUrl!)} style={styles.booking}>
+          <Touchable label={t.detail.booking} role="link" onPress={() => void Linking.openURL(event.bookingUrl!)} style={styles.booking}>
             <Feather name="external-link" size={17} color={colors.onAccent} />
-            <Text style={styles.bookingText}>예매하기</Text>
+            <Text style={styles.bookingText}>{t.detail.booking}</Text>
           </Touchable>
         )}
 
         <Text accessibilityRole="header" style={styles.section}>
-          다가오는 날짜
+          {t.detail.upcoming}
         </Text>
         {event.upcoming.length ? (
           event.upcoming.map((session) => (
             <View key={session.startsAt} style={styles.session}>
               <DateTile startsAt={session.startsAt} />
               <View>
-                <Text style={styles.sessionDate}>{eventDateText(session.startsAt)}</Text>
-                <Text style={styles.sessionTime}>{eventTimeText(session.startsAt, session.endsAt)}</Text>
+                <Text style={styles.sessionDate}>{eventDateText(session.startsAt, t)}</Text>
+                <Text style={styles.sessionTime}>{eventTimeText(session.startsAt, session.endsAt, t)}</Text>
               </View>
             </View>
           ))
         ) : (
-          <Text style={styles.none}>끝난 행사예요.</Text>
+          <Text style={styles.none}>{t.detail.ended}</Text>
         )}
       </View>
     </>

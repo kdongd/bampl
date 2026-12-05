@@ -11,6 +11,7 @@ import { Chip } from '@/components/Chip';
 import { RefreshableScroll } from '@/components/RefreshableScroll';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
+import { useText, type Text as TextGroups } from '@/i18n';
 import { CategoryChips } from '@/components/venue/CategoryChips';
 import { VenueList } from '@/components/venue/VenueList';
 import { colors, screenPadding, typography } from '@/theme';
@@ -21,23 +22,20 @@ import { HotPlaceList, PickList } from './HotPlaces';
 import { WeeklyEvents } from './WeeklyEvents';
 
 /** 홈 상단 탭: 추천 · 랭킹 · NEW (랭킹 탭은 맨 위에 이달의 밤플을 보여 준다) */
-export const HOME_PAGES = [
-  { key: 'recommend', title: '추천' },
-  { key: 'ranking', title: '랭킹' },
-  { key: 'newest', title: 'NEW' },
-] as const;
+export const HOME_PAGES = ['recommend', 'ranking', 'newest'] as const;
 
-export type HomePageKey = (typeof HOME_PAGES)[number]['key'];
+export type HomePageKey = (typeof HOME_PAGES)[number];
 
 /** 추천 맨 위 큰 제목 + 오른쪽 화살표 (누르면 그 탭으로) */
 function LeadTitle({ children, onMore }: { children: string; onMore?: () => void }) {
+  const t = useText().home;
   return (
     <View style={styles.lead}>
       <Text accessibilityRole="header" style={styles.leadText}>
         {children}
       </Text>
       {onMore && (
-        <Touchable label={`${children} 전체보기`} role="link" onPress={onMore} style={styles.arrow}>
+        <Touchable label={t.seeAllOf(children)} role="link" onPress={onMore} style={styles.arrow}>
           <Feather name="arrow-right" size={22} color={colors.ink} />
         </Touchable>
       )}
@@ -76,23 +74,24 @@ function LeadPager({ page, children }: { page: 0 | 1; children: [ReactNode, Reac
 }
 
 /** 이달의 밤플 한 자리 → 큰 카드 */
-const hotPlaceCard = (place: HotPlace): BannerItem => ({
+const hotPlaceCard = (place: HotPlace, t: TextGroups['home']): BannerItem => ({
   venueId: place.venue.id,
   photoUrl: place.venue.thumbnailUrl,
-  badge: `${place.rank}위`,
+  badge: t.rank(place.rank),
   title: place.venue.name,
-  meta: `${place.venue.neighborhood.name} · ${place.venue.categoryLabel} · 이번 달 세이브 ${place.monthlySaves}`,
+  meta: `${place.venue.neighborhood.name} · ${place.venue.categoryLabel} · ${t.monthlySaves(place.monthlySaves)}`,
 });
 
 function SectionTitle({ children, onMore }: { children: string; onMore?: () => void }) {
+  const t = useText().home;
   return (
     <View style={styles.heading}>
       <Text accessibilityRole="header" style={[typography.sectionTitle, styles.headingText]}>
         {children}
       </Text>
       {onMore && (
-        <Touchable label={`${children} 전체보기`} role="link" onPress={onMore} style={styles.more}>
-          <Text style={styles.moreText}>전체보기</Text>
+        <Touchable label={t.seeAllOf(children)} role="link" onPress={onMore} style={styles.more}>
+          <Text style={styles.moreText}>{t.seeAll}</Text>
           <Feather name="chevron-right" size={15} color={colors.muted} />
         </Touchable>
       )}
@@ -102,8 +101,6 @@ function SectionTitle({ children, onMore }: { children: string; onMore?: () => v
 
 /** 홈에는 이달의 밤플을 3위까지만, 나머지는 이달의 밤플 탭에서 */
 const HOME_HOT_PLACES = 3;
-
-const HOT_PLACES_EMPTY = '이번 달 세이브 100개를 받은 서울 매장이 아직 없어요.';
 
 /** 밤플 PICK에 보여 줄 매장 수 */
 const PICK_SIZE = 5;
@@ -122,6 +119,7 @@ type RecommendProps = {
  * 화살표 · 전체보기는 화면을 옮기지 않고 위 탭을 바꾼다.
  */
 export function RecommendPage({ lead, onOpenRanking, onOpenNewest }: RecommendProps) {
+  const t = useText().home;
   const pick = useQuery({
     queryKey: ['venues', 'newest', PICK_SIZE],
     queryFn: () => getVenues({ newest: true, size: PICK_SIZE }),
@@ -137,11 +135,11 @@ export function RecommendPage({ lead, onOpenRanking, onOpenNewest }: RecommendPr
       contentContainerStyle={[styles.content, styles.sections]}>
       <LeadPager page={lead === 'pick' ? 0 : 1}>
         <View>
-          <LeadTitle onMore={onOpenNewest}>밤플 PICK</LeadTitle>
+          <LeadTitle onMore={onOpenNewest}>{t.pick}</LeadTitle>
           {pick.isPending ? (
             <LoadingView />
           ) : pick.isError ? (
-            <ErrorView message="매장 정보를 불러오지 못했어요." onRetry={() => pick.refetch()} />
+            <ErrorView message={t.venueLoadError} onRetry={() => pick.refetch()} />
           ) : pick.data.venues.length ? (
             <BannerCards
               active={lead === 'pick'}
@@ -154,19 +152,19 @@ export function RecommendPage({ lead, onOpenRanking, onOpenNewest }: RecommendPr
               }))}
             />
           ) : (
-            <EmptyView message="아직 등록된 매장이 없어요." />
+            <EmptyView message={t.noVenues} />
           )}
         </View>
         <View>
-          <LeadTitle>이달의 밤플</LeadTitle>
+          <LeadTitle>{t.hotPlaces}</LeadTitle>
           {hot.isPending ? (
             <LoadingView />
           ) : hot.isError ? (
-            <ErrorView message="이달의 밤플을 불러오지 못했어요." onRetry={() => hot.refetch()} />
+            <ErrorView message={t.hotPlacesLoadError} onRetry={() => hot.refetch()} />
           ) : hot.data.places.length ? (
-            <BannerCards active={lead === 'hot'} items={hot.data.places.map(hotPlaceCard)} />
+            <BannerCards active={lead === 'hot'} items={hot.data.places.map((place) => hotPlaceCard(place, t))} />
           ) : (
-            <EmptyView message={HOT_PLACES_EMPTY} />
+            <EmptyView message={t.noHotPlaces} />
           )}
         </View>
       </LeadPager>
@@ -174,35 +172,35 @@ export function RecommendPage({ lead, onOpenRanking, onOpenNewest }: RecommendPr
       {/* 위 큰 카드와 겹치지 않게: 추천 탭은 이달의 밤플 순위, 랭킹 탭은 밤플 PICK */}
       {lead === 'pick' ? (
         <View>
-          <SectionTitle onMore={onOpenRanking}>이달의 밤플</SectionTitle>
+          <SectionTitle onMore={onOpenRanking}>{t.hotPlaces}</SectionTitle>
           {hot.isPending ? (
             <LoadingView />
           ) : hot.isError ? (
-            <ErrorView message="이달의 밤플을 불러오지 못했어요." onRetry={() => hot.refetch()} />
+            <ErrorView message={t.hotPlacesLoadError} onRetry={() => hot.refetch()} />
           ) : hot.data.places.length ? (
             <HotPlaceList places={hot.data.places.slice(0, HOME_HOT_PLACES)} />
           ) : (
-            <EmptyView message={HOT_PLACES_EMPTY} />
+            <EmptyView message={t.noHotPlaces} />
           )}
         </View>
       ) : (
         <View>
-          <SectionTitle onMore={onOpenNewest}>밤플 PICK</SectionTitle>
+          <SectionTitle onMore={onOpenNewest}>{t.pick}</SectionTitle>
           {pick.isPending ? (
             <LoadingView />
           ) : pick.isError ? (
-            <ErrorView message="매장 정보를 불러오지 못했어요." onRetry={() => pick.refetch()} />
+            <ErrorView message={t.venueLoadError} onRetry={() => pick.refetch()} />
           ) : pick.data.venues.length ? (
             <PickList venues={pick.data.venues.slice(0, HOME_HOT_PLACES)} />
           ) : (
-            <EmptyView message="아직 등록된 매장이 없어요." />
+            <EmptyView message={t.noVenues} />
           )}
         </View>
       )}
       {/* 이번 주 이벤트가 없으면 칸째 숨긴다 */}
       {!!events.data?.length && (
         <View>
-          <SectionTitle onMore={() => router.navigate('/events')}>이번 주 이벤트</SectionTitle>
+          <SectionTitle onMore={() => router.navigate('/events')}>{t.weeklyEvents}</SectionTitle>
           <WeeklyEvents events={events.data} />
         </View>
       )}
@@ -218,6 +216,7 @@ const SPOTLIGHT_SIZE = 5;
  * + 최근 등록한 매장 2열 목록. 칩은 아래 목록에만 걸린다.
  */
 export function NewVenuesPage({ active }: { /** 이 탭이 보일 때만 큰 카드를 자동으로 넘긴다 */ active: boolean }) {
+  const t = useText().home;
   const [category, setCategory] = useState<VenueCategory | null>(null);
   const [neighborhoodId, setNeighborhoodId] = useState<number | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -236,18 +235,18 @@ export function NewVenuesPage({ active }: { /** 이 탭이 보일 때만 큰 카
   return (
     <View style={styles.page}>
       <CategoryChips value={category} onChange={setCategory}>
-        <Chip label={neighborhoodName ?? '동네'} selected={!!neighborhoodName} more onPress={() => setSheetOpen(true)} />
+        <Chip label={neighborhoodName ?? t.neighborhood} selected={!!neighborhoodName} more onPress={() => setSheetOpen(true)} />
       </CategoryChips>
       <VenueList
         grid
         badge="NEW"
         query={{ newest: true, category: category ?? undefined, neighborhoodId: neighborhoodId ?? undefined }}
-        emptyMessage={category || neighborhoodId ? '이 조건에 새로 들어온 매장이 없어요.' : '아직 등록된 매장이 없어요.'}
+        emptyMessage={category || neighborhoodId ? t.noNewVenuesMatch : t.noVenues}
         header={
           <View style={styles.newHeader}>
             {!!spotlight.data?.venues.length && (
               <View>
-                <SectionTitle>주목할 새로운 공간</SectionTitle>
+                <SectionTitle>{t.spotlight}</SectionTitle>
                 <BannerCards
                   active={active}
                   items={spotlight.data.venues.map((venue) => ({
@@ -260,12 +259,12 @@ export function NewVenuesPage({ active }: { /** 이 탭이 보일 때만 큰 카
                 />
               </View>
             )}
-            <SectionTitle>새로 들어온 매장</SectionTitle>
+            <SectionTitle>{t.newVenues}</SectionTitle>
           </View>
         }
       />
-      <BottomSheet open={sheetOpen} title="동네" onClose={() => setSheetOpen(false)}>
-        <SheetOption label="전체" selected={neighborhoodId === null} onPress={() => pickNeighborhood(null)} />
+      <BottomSheet open={sheetOpen} title={t.neighborhood} onClose={() => setSheetOpen(false)}>
+        <SheetOption label={t.all} selected={neighborhoodId === null} onPress={() => pickNeighborhood(null)} />
         {neighborhoods.data?.map((n) => (
           <SheetOption key={n.id} label={n.name} selected={neighborhoodId === n.id} onPress={() => pickNeighborhood(n.id)} />
         ))}

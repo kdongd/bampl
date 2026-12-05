@@ -12,6 +12,7 @@ import {
 } from '@/components/home/HomePages';
 import { SideMenu } from '@/components/home/SideMenu';
 import { Touchable } from '@/components/Touchable';
+import { useText } from '@/i18n';
 import { colors, screenPadding, typography } from '@/theme';
 
 /**
@@ -27,16 +28,17 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const t = useText().home;
 
-  const showPage = (key: HomePageKey) => setIndex(HOME_PAGES.findIndex((page) => page.key === key));
+  const showPage = (key: HomePageKey) => setIndex(HOME_PAGES.indexOf(key));
 
   const menu = [
-    { key: 'home', label: '홈', onPress: () => showPage('recommend') },
-    { key: 'ranking', label: '랭킹', onPress: () => showPage('ranking') },
-    { key: 'newest', label: 'NEW', onPress: () => showPage('newest') },
-    { key: 'map', label: '지도에서 매장 찾기', onPress: () => router.navigate('/map') },
-    { key: 'notifications', label: '알림', onPress: () => router.push('/notifications') },
-    { key: 'saved', label: '세이브', onPress: () => router.navigate('/saved') },
+    { key: 'home', label: t.sideMenu.home, onPress: () => showPage('recommend') },
+    { key: 'ranking', label: t.sideMenu.ranking, onPress: () => showPage('ranking') },
+    { key: 'newest', label: t.sideMenu.newest, onPress: () => showPage('newest') },
+    { key: 'map', label: t.sideMenu.map, onPress: () => router.navigate('/map') },
+    { key: 'notifications', label: t.sideMenu.notifications, onPress: () => router.push('/notifications') },
+    { key: 'saved', label: t.sideMenu.saved, onPress: () => router.navigate('/saved') },
   ];
 
   return (
@@ -44,7 +46,6 @@ export default function HomeScreen() {
       <HomeHeader
         onOpenMenu={() => setMenuOpen(true)}
         onOpenNotifications={() => router.push('/notifications')}
-        onOpenSaved={() => router.navigate('/saved')}
       />
 
       <TabView
@@ -72,15 +73,15 @@ export default function HomeScreen() {
           <View accessibilityRole="tablist" style={styles.tabs}>
             {HOME_PAGES.map((page, i) => (
               <Touchable
-                key={page.key}
-                label={page.title}
+                key={page}
+                label={t.tabs[page]}
                 role="tab"
                 selected={i === index}
                 onPress={() => setIndex(i)}
                 style={styles.tab}>
                 {/* 밑줄은 글자 폭만큼, 탭 칸 바닥에 붙인다 */}
                 <View style={styles.label}>
-                  <Text style={[typography.tabLabel, { color: i === index ? colors.ink : colors.muted }]}>{page.title}</Text>
+                  <Text style={[typography.tabLabel, { color: i === index ? colors.ink : colors.muted }]}>{t.tabs[page]}</Text>
                   <View style={[styles.indicator, i !== index && styles.indicatorHidden]} />
                 </View>
               </Touchable>

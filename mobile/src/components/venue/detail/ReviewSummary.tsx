@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { VenueReviews } from '@/api/venues';
 import { ActionButton } from '@/components/ActionButton';
+import { useText } from '@/i18n';
 import { colors } from '@/theme';
 
 /** 태그는 많은 순으로 이만큼만 */
@@ -14,15 +15,16 @@ const MAX_TAGS = 8;
  * 맨 위 버튼으로 리뷰를 쓰거나, 이미 썼으면 고친다.
  */
 export function ReviewSummary({ reviews, onWrite }: { reviews: VenueReviews; onWrite: () => void }) {
+  const t = useText().venue;
   const { rating, tags, questions, myReview } = reviews;
   const writeButton = (
-    <ActionButton icon="edit-3" label={myReview ? '내 리뷰 고치기' : '리뷰 쓰기'} onPress={onWrite} />
+    <ActionButton icon="edit-3" label={myReview ? t.reviews.editMine : t.reviews.write} onPress={onWrite} />
   );
 
   if (rating.count === 0) {
     return (
       <View style={styles.wrap}>
-        <Text style={styles.empty}>아직 리뷰가 없어요. 첫 리뷰를 남겨 주세요.</Text>
+        <Text style={styles.empty}>{t.reviews.empty}</Text>
         {writeButton}
       </View>
     );
@@ -37,15 +39,15 @@ export function ReviewSummary({ reviews, onWrite }: { reviews: VenueReviews; onW
         {rating.average !== null ? (
           <Text style={styles.average}>{rating.average.toFixed(1)}</Text>
         ) : (
-          <Text style={styles.pending}>리뷰 5개부터 별점을 보여 드려요</Text>
+          <Text style={styles.pending}>{t.reviews.ratingPending}</Text>
         )}
-        <Text style={styles.count}>리뷰 {rating.count}</Text>
+        <Text style={styles.count}>{t.format.reviews(rating.count)}</Text>
       </View>
 
       {top.length > 0 && (
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.heading}>
-            이런 점이 좋았어요
+            {t.reviews.liked}
           </Text>
           {top.map((tag) => (
             <View key={tag.value} style={styles.bar}>

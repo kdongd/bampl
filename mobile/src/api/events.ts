@@ -75,10 +75,10 @@ export const getMySavedEvents = () => request<SavedEvent[]>('/api/me/event-saves
 /** 행사를 저장하면 ['events']를 다시 받으므로 그 아래 키로 둔다 */
 export const MY_EVENT_SAVES_KEY = ['events', 'me', 'saves'] as const;
 
-/** 행사 종류 순서 · 이름 */
-export const EVENT_CATEGORIES: { category: EventCategory; label: string }[] = [
-  { category: 'PARTY_DJ', label: '파티 · DJ' },
-  { category: 'ROTATION_DATING', label: '로테이션 소개팅' },
-  { category: 'TASTING_CLASS', label: '시음회 · 클래스' },
-  { category: 'LIVE_POPUP', label: '라이브 · 팝업' },
+/** 행사 종류 순서. 칩 이름은 i18n/event.ts의 categoryChips */
+export const EVENT_CATEGORIES: { category: EventCategory }[] = [
+  { category: 'PARTY_DJ' },
+  { category: 'ROTATION_DATING' },
+  { category: 'TASTING_CLASS' },
+  { category: 'LIVE_POPUP' },
 ];

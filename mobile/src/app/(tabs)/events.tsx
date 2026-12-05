@@ -21,18 +21,14 @@ import {
   shortDateText,
   type DatePreset,
 } from '@/format/event';
+import { useText } from '@/i18n';
 import { colors, screenPadding, touchSize, typography } from '@/theme';
 
 const PAGE_SIZE = 50;
 const DEFAULT_PRESET: DatePreset = 'week';
 
 /** 종류 칩은 자리가 좁아 짧은 이름으로 보여 준다 (카드에는 원래 이름) */
-const CATEGORY_CHIPS: { category: EventCategory; label: string }[] = [
-  { category: 'PARTY_DJ', label: '파티 · DJ' },
-  { category: 'ROTATION_DATING', label: '소개팅' },
-  { category: 'LIVE_POPUP', label: '라이브' },
-  { category: 'TASTING_CLASS', label: '클래스' },
-];
+const CATEGORY_CHIPS: EventCategory[] = ['PARTY_DJ', 'ROTATION_DATING', 'LIVE_POPUP', 'TASTING_CLASS'];
 
 /**
  * 행사: 맨 위 HOT NOW 카드, 그 아래 '다가오는 이벤트'는 기간(전체 일정 · 오늘 · 이번 주 · 주말) 또는 달력에서 고른 하루, 종류, 동네로 거른 회차를
@@ -40,6 +36,7 @@ const CATEGORY_CHIPS: { category: EventCategory; label: string }[] = [
  * 날짜를 고르면 기간 칩 대신 날짜 칩이 켜지고, 날짜를 풀면 고르기 전 기간으로 돌아간다.
  */
 export default function EventsScreen() {
+  const t = useText().event;
   const today = seoulToday();
   const [preset, setPreset] = useState<DatePreset>(DEFAULT_PRESET);
   const [date, setDate] = useState<string | null>(null);
@@ -79,20 +76,20 @@ export default function EventsScreen() {
       <View style={styles.top}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
           {/* 고른 날짜는 맨 앞에 두어 바로 보이게 한다 */}
-          {date && <Chip label={shortDateText(date)} selected clear onPress={() => setDate(null)} />}
+          {date && <Chip label={shortDateText(date, t)} selected clear onPress={() => setDate(null)} />}
           {DATE_PRESETS.map((item) => (
             <Chip
-              key={item.key}
-              label={item.label}
-              selected={date === null && preset === item.key}
+              key={item}
+              label={t.presets[item]}
+              selected={date === null && preset === item}
               onPress={() => {
-                setPreset(item.key);
+                setPreset(item);
                 setDate(null);
               }}
             />
           ))}
         </ScrollView>
-        <Touchable label="달력에서 날짜 고르기" onPress={() => setSheet('calendar')} style={styles.icon}>
+        <Touchable label={t.pickDate} onPress={() => setSheet('calendar')} style={styles.icon}>
           <Feather name="calendar" size={22} color={colors.icon} />
         </Touchable>
       </View>
@@ -103,11 +100,11 @@ export default function EventsScreen() {
         showsHorizontalScrollIndicator={false}
         style={styles.chips}
         contentContainerStyle={[styles.chipRow, styles.categoryRow]}>
-        <Chip label="전체" selected={category === null} onPress={() => setCategory(null)} />
+        <Chip label={t.all} selected={category === null} onPress={() => setCategory(null)} />
         {CATEGORY_CHIPS.map((c) => (
-          <Chip key={c.category} label={c.label} selected={category === c.category} onPress={() => setCategory(c.category)} />
+          <Chip key={c} label={t.categoryChips[c]} selected={category === c} onPress={() => setCategory(c)} />
         ))}
-        <Chip label={neighborhoodName ?? '동네'} selected={!!neighborhoodName} more onPress={() => setSheet('neighborhood')} />
+        <Chip label={neighborhoodName ?? t.neighborhood} selected={!!neighborhoodName} more onPress={() => setSheet('neighborhood')} />
       </ScrollView>
 
       <SectionList
@@ -117,14 +114,14 @@ export default function EventsScreen() {
         renderSectionHeader={({ section }) => (
           <View style={styles.dayHeader}>
             <Text accessibilityRole="header" style={styles.dayTitle}>
-              {dayHeaderText(section.date)}
+              {dayHeaderText(section.date, t)}
             </Text>
             {section.date === today && (
               <View style={styles.badge}>
-                <Text style={styles.badgeText}>오늘</Text>
+                <Text style={styles.badgeText}>{t.today}</Text>
               </View>
             )}
-            <Text style={styles.count}>행사 {section.data.length}개</Text>
+            <Text style={styles.count}>{t.count(section.data.length)}</Text>
           </View>
         )}
         stickySectionHeadersEnabled={false}
@@ -132,7 +129,7 @@ export default function EventsScreen() {
           <>
             <HotNow />
             <Text accessibilityRole="header" style={styles.sectionTitle}>
-              다가오는 이벤트
+              {t.upcomingTitle}
             </Text>
           </>
         }
@@ -147,15 +144,15 @@ export default function EventsScreen() {
               <TicketCardSkeleton />
             </View>
           ) : events.isError ? (
-            <ErrorView message="행사를 불러오지 못했어요." onRetry={() => events.refetch()} />
+            <ErrorView message={t.loadError} onRetry={() => events.refetch()} />
           ) : (
             <View style={styles.empty}>
               <Feather name="calendar" size={28} color={colors.muted} />
-              <Text style={typography.empty}>선택한 조건의 행사가 없어요.</Text>
+              <Text style={typography.empty}>{t.empty}</Text>
               {filtered && (
-                <Touchable label="필터 초기화" onPress={resetFilters} style={styles.reset}>
+                <Touchable label={t.resetFilters} onPress={resetFilters} style={styles.reset}>
                   <Feather name="rotate-ccw" size={14} color={colors.ink} />
-                  <Text style={styles.resetText}>필터 초기화</Text>
+                  <Text style={styles.resetText}>{t.resetFilters}</Text>
                 </Touchable>
               )}
             </View>
@@ -187,9 +184,9 @@ export default function EventsScreen() {
         onClose={() => setSheet(null)}
       />
 
-      <BottomSheet open={sheet === 'neighborhood'} title="동네" onClose={() => setSheet(null)}>
+      <BottomSheet open={sheet === 'neighborhood'} title={t.neighborhood} onClose={() => setSheet(null)}>
         <SheetOption
-          label="전체"
+          label={t.all}
           selected={neighborhoodId === null}
           onPress={() => {
             setNeighborhoodId(null);

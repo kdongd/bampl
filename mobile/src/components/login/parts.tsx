@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Touchable } from '@/components/Touchable';
 import type { SocialProvider } from '@/auth/types';
+import { useText } from '@/i18n';
 
 /** 로그인 화면 색 — 흰 바탕에 검은 버튼, 소셜 버튼은 각 회사 색 */
 export const loginColors = {
@@ -29,10 +30,10 @@ export const loginColors = {
   badge: '#414141',
 } as const;
 
-export const SOCIAL_BUTTONS: { id: SocialProvider; label: string; color: string; ink: string; border: string }[] = [
-  { id: 'google', label: 'Google', color: '#FFFFFF', ink: '#222222', border: '#DEDEDE' },
-  { id: 'kakao', label: '카카오', color: '#FEE500', ink: '#191919', border: '#FEE500' },
-  { id: 'naver', label: '네이버', color: '#4AA255', ink: '#FFFFFF', border: '#4AA255' },
+export const SOCIAL_BUTTONS: { id: SocialProvider; color: string; ink: string; border: string }[] = [
+  { id: 'google', color: '#FFFFFF', ink: '#222222', border: '#DEDEDE' },
+  { id: 'kakao', color: '#FEE500', ink: '#191919', border: '#FEE500' },
+  { id: 'naver', color: '#4AA255', ink: '#FFFFFF', border: '#4AA255' },
 ];
 
 /** 로그인 창 틀: 위에 뒤로 · 닫기 동그라미, 아래는 키보드에 밀려 올라가는 내용 */
@@ -50,16 +51,17 @@ export function LoginFrame({
   const insets = useSafeAreaInsets();
   // 아이폰은 로그인 창이 화면 전체를 덮는 창으로 떠서 상태 표시줄 높이를 직접 비운다 (안드로이드 · 웹은 바깥 화면이 이미 비움)
   const top = Platform.OS === 'ios' ? insets.top : 0;
+  const t = useText().account.login;
   return (
     <View style={[styles.safe, { paddingTop: top, paddingBottom: insets.bottom }]}>
       <View style={styles.top}>
         {onBack && (
-          <Touchable label="뒤로" disabled={busy} onPress={onBack} style={styles.circle}>
+          <Touchable label={t.back} disabled={busy} onPress={onBack} style={styles.circle}>
             <Ionicons name="chevron-back" size={23} color={loginColors.ink} />
           </Touchable>
         )}
         <View style={styles.spacer} />
-        <Touchable label="로그인 화면 닫기" disabled={busy} onPress={onClose} style={styles.circle}>
+        <Touchable label={t.close} disabled={busy} onPress={onClose} style={styles.circle}>
           <Ionicons name="close-outline" size={30} color={loginColors.ink} />
         </Touchable>
       </View>
@@ -84,7 +86,8 @@ export function SocialButton({
   disabled: boolean;
   onPress: () => void;
 }) {
-  const label = `${provider.label}로 로그인`;
+  const t = useText().account.login;
+  const label = t.social[provider.id];
   return (
     <Touchable
       label={label}
@@ -99,7 +102,7 @@ export function SocialButton({
         </Text>
       )}
       <Text style={[styles.buttonText, { color: provider.ink }]}>{label}</Text>
-      {recent && <Text style={styles.badge}>최근 로그인</Text>}
+      {recent && <Text style={styles.badge}>{t.recent}</Text>}
     </Touchable>
   );
 }
@@ -156,6 +159,7 @@ export function FormTitle({ title, copy }: { title: string; copy?: string }) {
 
 /** 에러 한 줄 + 처리 중 표시 */
 export function Status({ error, busy, notice }: { error: string; busy: boolean; notice?: string }) {
+  const t = useText().account.login;
   return (
     <>
       {!!notice && !error && <Text style={styles.notice}>{notice}</Text>}
@@ -164,16 +168,17 @@ export function Status({ error, busy, notice }: { error: string; busy: boolean; 
           {error}
         </Text>
       )}
-      {busy && <ActivityIndicator accessibilityLabel="처리 중" color={loginColors.ink} style={styles.loading} />}
+      {busy && <ActivityIndicator accessibilityLabel={t.processing} color={loginColors.ink} style={styles.loading} />}
     </>
   );
 }
 
 export function ShowPasswordHint() {
+  const t = useText().account.login;
   return (
     <View style={styles.hintRow}>
       <Feather name="info" size={13} color={loginColors.hint} />
-      <Text style={styles.hint}>8자 이상, 영문과 숫자를 모두 넣어 주세요.</Text>
+      <Text style={styles.hint}>{t.passwordHint}</Text>
     </View>
   );
 }

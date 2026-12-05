@@ -5,6 +5,7 @@ import { Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Touchable } from '@/components/Touchable';
+import { useText } from '@/i18n';
 
 type Props = {
   urls: string[];
@@ -24,6 +25,7 @@ export function PhotoViewer({ urls, start, onClose }: Props) {
 
 function Pages({ urls, start, onClose }: { urls: string[]; start: number; onClose: () => void }) {
   const { width, height } = useWindowDimensions();
+  const t = useText().venue;
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState(start);
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -44,14 +46,14 @@ function Pages({ urls, start, onClose }: { urls: string[]; start: number; onClos
             key={`${index}-${url}`}
             source={{ uri: url }}
             contentFit="contain"
-            accessibilityLabel={`사진 ${index + 1}`}
+            accessibilityLabel={t.detail.photo(index + 1)}
             style={{ width, height }}
           />
         ))}
       </ScrollView>
 
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-        <Touchable label="닫기" onPress={onClose} style={styles.close}>
+        <Touchable label={t.detail.close} onPress={onClose} style={styles.close}>
           <Feather name="x" size={24} color="#FFFFFF" />
         </Touchable>
         <Text style={styles.counter}>

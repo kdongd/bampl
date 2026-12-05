@@ -8,6 +8,7 @@ import { getThisWeekEvents, type EventOccurrence } from '@/api/events';
 import { Touchable } from '@/components/Touchable';
 import { VenuePhoto } from '@/components/venue/VenuePhoto';
 import { featuredDateText } from '@/format/event';
+import { useText } from '@/i18n';
 import { colors, screenPadding, typography } from '@/theme';
 
 const GAP = 10;
@@ -61,10 +62,11 @@ export function HotNow() {
 
 /** 위는 16:9 사진, 아래는 검은 바탕 정보. 통째로 누르면 행사 상세 */
 function HotCard({ event, width }: { event: EventOccurrence; width: number }) {
+  const t = useText().event;
   const place = `${event.place.neighborhood.name} · ${event.place.name}`;
   return (
     <Touchable
-      label={`${event.title}, ${place} 상세`}
+      label={t.cardDetail(`${event.title}, ${place}`)}
       onPress={() => router.push(`/events/${event.eventId}`)}
       style={[styles.card, { width }]}>
       <VenuePhoto uri={event.posterUrl} style={{ width, height: (width * 9) / 16 }} iconSize={28} />

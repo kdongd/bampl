@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, useWindowDimen
 
 import { getVenues, type VenueQuery } from '@/api/venues';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateView';
+import { useText } from '@/i18n';
 import { colors, screenPadding } from '@/theme';
 
 import { VenueCard } from './VenueCard';
@@ -25,7 +26,8 @@ const PAGE_SIZE = 20;
 const GRID_GAP = 12;
 
 /** 조건에 맞는 매장 목록. 끝까지 내리면 다음 페이지를 이어서 불러온다. */
-export function VenueList({ query, header, emptyMessage = '이 조건에 맞는 매장이 없어요.', grid = false, badge }: Props) {
+export function VenueList({ query, header, emptyMessage, grid = false, badge }: Props) {
+  const t = useText().venue;
   const venues = useInfiniteQuery({
     queryKey: ['venues', 'list', query],
     queryFn: ({ pageParam }) => getVenues({ ...query, cursor: pageParam, size: PAGE_SIZE }),
@@ -53,9 +55,9 @@ export function VenueList({ query, header, emptyMessage = '이 조건에 맞는 
         venues.isPending ? (
           <LoadingView />
         ) : venues.isError ? (
-          <ErrorView message="매장 정보를 불러오지 못했어요." onRetry={() => venues.refetch()} />
+          <ErrorView message={t.loadError} onRetry={() => venues.refetch()} />
         ) : (
-          <EmptyView message={emptyMessage} />
+          <EmptyView message={emptyMessage ?? t.noMatch} />
         )
       }
       ListFooterComponent={venues.isFetchingNextPage ? <ActivityIndicator color={colors.accent} style={styles.more} /> : undefined}

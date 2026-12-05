@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { removeProfileImage, uploadProfileImage, type Me } from '@/api/auth';
 import { ApiError } from '@/api/client';
+import { text } from '@/i18n';
 import { ME_KEY } from '@/state/Auth';
 
 /** 올리기 전에 줄이는 크기: 화면에서 가장 크게 보여도 100pt 남짓이라 512px면 충분하다 */
@@ -22,7 +23,7 @@ export function useProfileImage() {
     try {
       queryClient.setQueryData(ME_KEY, await task());
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : '사진을 바꾸지 못했어요. 다시 시도해 주세요.');
+      setError(e instanceof ApiError ? e.message : text().account.profile.photoFailed);
     } finally {
       setBusy(false);
     }

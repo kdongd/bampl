@@ -31,18 +31,14 @@ import { TodayHours } from '@/components/venue/detail/TodayHours';
 import { VenuePhoto } from '@/components/venue/VenuePhoto';
 import { ratingText } from '@/format/venue';
 import { useVenueSave } from '@/hooks/useVenueSave';
+import { text, useLanguage, useText, type Language } from '@/i18n';
 import { useAuth } from '@/state/Auth';
 import { addRecentVenue } from '@/state/recentVenues';
 import { colors, screenPadding, typography } from '@/theme';
 
-const TABS = [
-  { key: 'home', title: '홈' },
-  { key: 'menu', title: '메뉴' },
-  { key: 'photos', title: '사진' },
-  { key: 'reviews', title: '리뷰' },
-] as const;
+const TABS = ['home', 'menu', 'photos', 'reviews'] as const;
 
-type TabKey = (typeof TABS)[number]['key'];
+type TabKey = (typeof TABS)[number];
 
 /** 홈 탭에 보여 줄 대표 메뉴 수. 나머지는 메뉴 탭에서 */
 const MAIN_MENU_COUNT = 3;
@@ -58,6 +54,7 @@ const TAB_HEIGHT = 44;
 export default function VenueDetailScreen() {
   const { venueId } = useLocalSearchParams<{ venueId: string }>();
   const id = Number(venueId);
+  const t = useText().venue;
   const { signedIn } = useAuth();
   // 로그인 상태가 바뀌면 내 세이브 여부가 달라지므로 다시 받는다
   const venue = useQuery({
@@ -71,11 +68,11 @@ export default function VenueDetailScreen() {
   if (venue.data) return <Detail venue={venue.data} />;
   return (
     <View style={styles.screen}>
-      <BackHeader title="매장" />
+      <BackHeader title={t.title} />
       {notFound ? (
-        <EmptyView message="지금은 볼 수 없는 매장이에요." />
+        <EmptyView message={t.notAvailable} />
       ) : venue.isError ? (
-        <ErrorView message="매장 정보를 불러오지 못했어요." onRetry={() => venue.refetch()} />
+        <ErrorView message={t.loadError} onRetry={() => venue.refetch()} />
       ) : (
         <LoadingView />
       )}
@@ -84,6 +81,8 @@ export default function VenueDetailScreen() {
 }
 
 function Detail({ venue }: { venue: VenueDetail }) {
+  const t = useText().venue;
+  const language = useLanguage();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -124,7 +123,7 @@ function Detail({ venue }: { venue: VenueDetail }) {
 
   const copyAddress = async () => {
     await Clipboard.setStringAsync(venue.address);
-    show('주소를 복사했어요.');
+    show(t.detail.addressCopied);
   };
 
   const share = async () => {
@@ -133,25 +132,25 @@ function Detail({ venue }: { venue: VenueDetail }) {
   };
 
   const actions: ActionItem[] = [
-    { key: 'directions', icon: 'navigation', label: '길찾기', onPress: () => openDirections(venue) },
+    { key: 'directions', icon: 'navigation', label: t.actions.directions, onPress: () => openDirections(venue) },
     ...(venue.phone
-      ? [{ key: 'call', icon: 'phone', label: '전화', onPress: () => void Linking.openURL(`tel:${venue.phone}`) } as const]
+      ? [{ key: 'call', icon: 'phone', label: t.actions.call, onPress: () => void Linking.openURL(`tel:${venue.phone}`) } as const]
       : []),
     ...(venue.bookingUrl
       ? [
           {
             key: 'booking',
             icon: venue.category === 'CLUB' ? 'credit-card' : 'calendar',
-            label: venue.category === 'CLUB' ? '예매' : '예약',
+            label: venue.category === 'CLUB' ? t.actions.tickets : t.actions.booking,
             onPress: () => void Linking.openURL(venue.bookingUrl!),
           } as const,
         ]
       : []),
     ...(venue.contactUrl
-      ? [{ key: 'contact', icon: 'message-circle', label: '문의', onPress: () => void Linking.openURL(venue.contactUrl!) } as const]
+      ? [{ key: 'contact', icon: 'message-circle', label: t.actions.contact, onPress: () => void Linking.openURL(venue.contactUrl!) } as const]
       : []),
-    { key: 'save', icon: 'bookmark', label: saved ? '저장됨' : '저장', active: saved, onPress: toggleSave },
-    { key: 'share', icon: 'share', label: '공유', onPress: () => void share() },
+    { key: 'save', icon: 'bookmark', label: saved ? t.actions.saved : t.actions.save, active: saved, onPress: toggleSave },
+    { key: 'share', icon: 'share', label: t.actions.share, onPress: () => void share() },
   ];
 
   const tabBar = <TabBar tab={tab} onChange={changeTab} />;
@@ -167,10 +166,10 @@ function Detail({ venue }: { venue: VenueDetail }) {
           onOpen={setViewer}
           overlay={
             <View style={styles.photoButtons}>
-              <RoundButton icon="chevron-left" label="뒤로 가기" onPress={goBack} />
+              <RoundButton icon="chevron-left" label={t.detail.back} onPress={goBack} />
               <View style={styles.photoButtonsRight}>
-                <RoundButton icon="bookmark" label={saved ? '세이브 취소' : '세이브'} active={saved} onPress={toggleSave} />
-                <RoundButton icon="share" label="공유" onPress={() => void share()} />
+                <RoundButton icon="bookmark" label={saved ? t.detail.unsave : t.detail.save} active={saved} onPress={toggleSave} />
+                <RoundButton icon="share" label={t.detail.share} onPress={() => void share()} />
               </View>
             </View>
           }
@@ -185,10 +184,10 @@ function Detail({ venue }: { venue: VenueDetail }) {
               <Text accessibilityRole="header" style={styles.name}>
                 {venue.name}
               </Text>
-              {ratingText(venue.rating) && (
-                <Touchable label="리뷰 보기" onPress={() => changeTab('reviews')} style={styles.ratingRow}>
+              {ratingText(t.format, venue.rating) && (
+                <Touchable label={t.detail.showReviews} onPress={() => changeTab('reviews')} style={styles.ratingRow}>
                   <Feather name="star" size={14} color={colors.ink} />
-                  <Text style={styles.rating}>{ratingText(venue.rating)}</Text>
+                  <Text style={styles.rating}>{ratingText(t.format, venue.rating)}</Text>
                 </Touchable>
               )}
             </View>
@@ -197,10 +196,10 @@ function Detail({ venue }: { venue: VenueDetail }) {
                 {topTags(reviews.data).map((tag) => (
                   <Touchable
                     key={tag.value}
-                    label={`${tag.label} ${tag.count}명, 리뷰 보기`}
+                    label={t.detail.tagShowReviews(tag.label, tag.count)}
                     onPress={() => changeTab('reviews')}
                     style={styles.topTag}>
-                    <Text style={styles.topTagText}>{shortTagLabel(tag.label)}</Text>
+                    <Text style={styles.topTagText}>{shortTagLabel(tag.label, language)}</Text>
                     <Text style={styles.topTagCount}>{tag.count}</Text>
                   </Touchable>
                 ))}
@@ -211,7 +210,7 @@ function Detail({ venue }: { venue: VenueDetail }) {
           <View style={styles.addressRow}>
             <Feather name="map-pin" size={15} color={colors.muted} />
             <Text style={styles.address}>{venue.address}</Text>
-            <Touchable label="주소 복사" onPress={() => void copyAddress()} style={styles.copy}>
+            <Touchable label={t.detail.copyAddress} onPress={() => void copyAddress()} style={styles.copy}>
               <Feather name="copy" size={15} color={colors.muted} />
             </Touchable>
           </View>
@@ -236,14 +235,14 @@ function Detail({ venue }: { venue: VenueDetail }) {
             (venue.prices.length ? (
               venue.prices.map((price, index) => <MenuRow key={index} price={price} />)
             ) : (
-              <Text style={styles.none}>아직 등록된 메뉴가 없어요.</Text>
+              <Text style={styles.none}>{t.detail.noMenu}</Text>
             ))}
           {tab === 'photos' && <PhotoGrid urls={venue.photoUrls} onOpen={setViewer} />}
           {tab === 'reviews' &&
             (reviews.data ? (
               <ReviewSummary reviews={reviews.data} onWrite={() => router.push(`/review/${venue.id}`)} />
             ) : reviews.isError ? (
-              <ErrorView message="리뷰를 불러오지 못했어요." onRetry={() => reviews.refetch()} />
+              <ErrorView message={t.detail.reviewsError} onRetry={() => reviews.refetch()} />
             ) : (
               <LoadingView />
             ))}
@@ -253,13 +252,13 @@ function Detail({ venue }: { venue: VenueDetail }) {
       {stuck && (
         <View style={styles.stuck}>
           <View style={styles.stuckBar}>
-            <Touchable label="뒤로 가기" onPress={goBack} style={styles.stuckButton}>
+            <Touchable label={t.detail.back} onPress={goBack} style={styles.stuckButton}>
               <Feather name="chevron-left" size={25} color={colors.ink} />
             </Touchable>
             <Text numberOfLines={1} style={styles.stuckTitle}>
               {venue.name}
             </Text>
-            <Touchable label={saved ? '세이브 취소' : '세이브'} onPress={toggleSave} style={styles.stuckButton}>
+            <Touchable label={saved ? t.detail.unsave : t.detail.save} onPress={toggleSave} style={styles.stuckButton}>
               <View style={[styles.stuckSave, saved && styles.actionCircleActive]}>
                 <Feather name="bookmark" size={17} color={saved ? colors.onAccent : colors.icon} />
               </View>
@@ -282,13 +281,14 @@ function Detail({ venue }: { venue: VenueDetail }) {
 
 /** 이름 옆에 보여 줄 리뷰 태그 수 */
 const TOP_TAG_COUNT = 3;
-/** 이름 옆 리뷰 태그는 이 글자 수까지만 보여 주고 나머지는 … */
-const TOP_TAG_LENGTH = 6;
+/** 이름 옆 리뷰 태그는 이 글자 수까지만 보여 주고 나머지는 … (영어는 한 글자가 좁아서 더 길게) */
+const TOP_TAG_LENGTH: Record<Language, number> = { ko: 6, en: 14 };
 
 /** 리뷰에서 많이 고른 태그 (많은 순, 고른 사람이 있는 것만). 리뷰가 없으면 빈 목록 */
 /** 긴 태그 이름 줄이기: "인테리어가 멋져요" → "인테리어가…" */
-function shortTagLabel(label: string) {
-  return label.length > TOP_TAG_LENGTH ? `${label.slice(0, TOP_TAG_LENGTH).trimEnd()}…` : label;
+function shortTagLabel(label: string, language: Language) {
+  const max = TOP_TAG_LENGTH[language];
+  return label.length > max ? `${label.slice(0, max).trimEnd()}…` : label;
 }
 
 function topTags(reviews: Awaited<ReturnType<typeof getVenueReviews>> | undefined) {
@@ -306,12 +306,13 @@ function HomeTab({
   onShowMenu: () => void;
   onShowReviews: () => void;
 }) {
+  const t = useText().venue;
   const [introOpen, setIntroOpen] = useState(false);
   const longIntro = (venue.description?.length ?? 0) > LONG_INTRO;
   const features = reviews?.tags.filter((tag) => tag.feature) ?? [];
 
   if (!venue.description && venue.prices.length === 0 && features.length === 0) {
-    return <Text style={styles.none}>아직 등록된 소개가 없어요.</Text>;
+    return <Text style={styles.none}>{t.detail.noIntro}</Text>;
   }
 
   return (
@@ -319,14 +320,14 @@ function HomeTab({
       {venue.description && (
         <View>
           <Text accessibilityRole="header" style={styles.section}>
-            매장 소개
+            {t.detail.intro}
           </Text>
           <Text numberOfLines={longIntro && !introOpen ? 3 : undefined} style={styles.intro}>
             {venue.description}
           </Text>
           {longIntro && (
-            <Touchable label={introOpen ? '소개 접기' : '소개 더보기'} onPress={() => setIntroOpen((v) => !v)} style={styles.more}>
-              <Text style={styles.moreText}>{introOpen ? '접기' : '더보기'}</Text>
+            <Touchable label={introOpen ? t.detail.introLess : t.detail.introMore} onPress={() => setIntroOpen((v) => !v)} style={styles.more}>
+              <Text style={styles.moreText}>{introOpen ? t.detail.less : t.detail.more}</Text>
             </Touchable>
           )}
         </View>
@@ -334,7 +335,7 @@ function HomeTab({
 
       {venue.prices.length > 0 && (
         <View>
-          <SectionHead title="대표 메뉴" onMore={venue.prices.length > MAIN_MENU_COUNT ? onShowMenu : undefined} />
+          <SectionHead title={t.detail.mainMenu} onMore={venue.prices.length > MAIN_MENU_COUNT ? onShowMenu : undefined} />
           {venue.prices.slice(0, MAIN_MENU_COUNT).map((price, index) => (
             <MenuRow key={index} price={price} />
           ))}
@@ -343,7 +344,7 @@ function HomeTab({
 
       {features.length > 0 && (
         <View>
-          <SectionHead title="이런 점이 좋았어요" onMore={onShowReviews} />
+          <SectionHead title={t.detail.liked} onMore={onShowReviews} />
           <View style={styles.features}>
             {features.map((tag) => (
               <View key={tag.value} style={styles.feature}>
@@ -358,14 +359,15 @@ function HomeTab({
 }
 
 function SectionHead({ title, onMore }: { title: string; onMore?: () => void }) {
+  const t = useText().venue;
   return (
     <View style={styles.sectionHead}>
       <Text accessibilityRole="header" style={styles.section}>
         {title}
       </Text>
       {onMore && (
-        <Touchable label={`${title} 전체보기`} onPress={onMore} style={styles.more}>
-          <Text style={styles.moreText}>전체보기</Text>
+        <Touchable label={t.detail.seeAllOf(title)} onPress={onMore} style={styles.more}>
+          <Text style={styles.moreText}>{t.detail.seeAll}</Text>
         </Touchable>
       )}
     </View>
@@ -374,13 +376,14 @@ function SectionHead({ title, onMore }: { title: string; onMore?: () => void }) 
 
 /** 사진 탭: 세 줄 바둑판. 누르면 크게 보기 */
 function PhotoGrid({ urls, onOpen }: { urls: string[]; onOpen: (index: number) => void }) {
+  const t = useText().venue;
   const { width } = useWindowDimensions();
-  if (urls.length === 0) return <Text style={styles.none}>아직 등록된 사진이 없어요.</Text>;
+  if (urls.length === 0) return <Text style={styles.none}>{t.detail.noPhotos}</Text>;
   const size = Math.floor((Math.min(width, 600) - screenPadding * 2 - 4) / 3);
   return (
     <View style={styles.grid}>
       {urls.map((url, index) => (
-        <Touchable key={`${index}-${url}`} label={`사진 ${index + 1} 크게 보기`} onPress={() => onOpen(index)}>
+        <Touchable key={`${index}-${url}`} label={t.detail.openPhoto(index + 1)} onPress={() => onOpen(index)}>
           <VenuePhoto uri={url} style={{ width: size, height: size }} />
         </Touchable>
       ))}
@@ -390,13 +393,15 @@ function PhotoGrid({ urls, onOpen }: { urls: string[]; onOpen: (index: number) =
 
 /** 홈 화면 추천 · 랭킹 탭과 같은 모양의 탭 */
 function TabBar({ tab, onChange }: { tab: TabKey; onChange: (key: TabKey) => void }) {
+  const t = useText().venue;
   return (
     <View accessibilityRole="tablist" style={styles.tabs}>
-      {TABS.map((item) => {
-        const selected = item.key === tab;
+      {TABS.map((key) => {
+        const selected = key === tab;
+        const title = t.detail.tabs[key];
         return (
-          <Touchable key={item.key} label={item.title} role="tab" selected={selected} onPress={() => onChange(item.key)} style={styles.tab}>
-            <Text style={[typography.tabLabel, { color: selected ? colors.ink : colors.muted }]}>{item.title}</Text>
+          <Touchable key={key} label={title} role="tab" selected={selected} onPress={() => onChange(key)} style={styles.tab}>
+            <Text style={[typography.tabLabel, { color: selected ? colors.ink : colors.muted }]}>{title}</Text>
             {selected && <View style={styles.indicator} />}
           </Touchable>
         );
@@ -488,7 +493,7 @@ async function shareVenue(venue: VenueDetail): Promise<string | null> {
     return null;
   }
   await Clipboard.setStringAsync(url);
-  return '링크를 복사했어요.';
+  return text().venue.detail.linkCopied;
 }
 
 const styles = StyleSheet.create({

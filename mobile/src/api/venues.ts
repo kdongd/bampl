@@ -207,10 +207,10 @@ export function getNeighborhoods() {
   return request<Neighborhood[]>('/api/neighborhoods');
 }
 
-/** 업종 순서 · 이름 (홈 바로가기 · 필터 칩이 같이 쓴다) */
-export const CATEGORIES: { category: VenueCategory; label: string }[] = [
-  { category: 'CLUB', label: '클럽' },
-  { category: 'LOUNGE_BAR', label: '라운지바' },
-  { category: 'BAR', label: '칵테일바' },
-  { category: 'SOLO_BAR', label: '혼술바' },
+/** 업종 순서 (홈 바로가기 · 필터 칩이 같이 쓴다). 이름은 i18n/venue.ts의 category */
+export const CATEGORIES: { category: VenueCategory }[] = [
+  { category: 'CLUB' },
+  { category: 'LOUNGE_BAR' },
+  { category: 'BAR' },
+  { category: 'SOLO_BAR' },
 ];

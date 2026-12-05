@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { CATEGORIES, type VenueCategory } from '@/api/venues';
 import { Chip } from '@/components/Chip';
+import { useText } from '@/i18n';
 import { screenPadding } from '@/theme';
 
 type Props = {
@@ -14,11 +15,12 @@ type Props = {
 
 /** 업종 칩 줄: 전체 · 클럽 · 라운지바 · 칵테일바 · 혼술바 (NEW · 매장 탐색이 같이 쓴다) */
 export function CategoryChips({ value, onChange, children }: Props) {
+  const t = useText().venue;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row}>
-      <Chip label="전체" selected={value === null} onPress={() => onChange(null)} />
+      <Chip label={t.filter.all} selected={value === null} onPress={() => onChange(null)} />
       {CATEGORIES.map((c) => (
-        <Chip key={c.category} label={c.label} selected={value === c.category} onPress={() => onChange(c.category)} />
+        <Chip key={c.category} label={t.category[c.category]} selected={value === c.category} onPress={() => onChange(c.category)} />
       ))}
       {children}
     </ScrollView>

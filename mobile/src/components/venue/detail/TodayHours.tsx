@@ -2,52 +2,47 @@ import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { OpenState, VenueDetail } from '@/api/venues';
+import type { VenueDetail } from '@/api/venues';
 import { Touchable } from '@/components/Touchable';
-import { businessWeekday, closedDateText, weekHours } from '@/format/venue';
+import { businessWeekday, closedDateText, weekHours, WEEKDAYS } from '@/format/venue';
+import { useText } from '@/i18n';
 import { colors } from '@/theme';
-
-const STATE_LABEL: Record<OpenState, string> = {
-  OPEN: '영업 중',
-  BEFORE_OPEN: '영업 전',
-  CLOSED: '영업 종료',
-  DAY_OFF: '오늘 휴무',
-};
 
 /**
  * 주소 바로 아래 영업시간 한 줄: [영업 중] 오늘 18:00 ~ 다음날 02:00 ⌄
  * 누르면 월~일 영업시간과 2주 안 휴무일이 펼쳐진다. 오늘(자정 넘어 이어지는 영업은 전날)은 굵게.
  */
 export function TodayHours({ venue }: { venue: Pick<VenueDetail, 'hours' | 'openStatus' | 'closedDates'> }) {
+  const t = useText().venue;
   const [open, setOpen] = useState(false);
 
   if (venue.hours.length === 0) {
     return (
       <View style={styles.row}>
         <Feather name="clock" size={15} color={colors.muted} />
-        <Text style={styles.muted}>영업시간 미등록</Text>
+        <Text style={styles.muted}>{t.hours.none}</Text>
       </View>
     );
   }
 
   const today = businessWeekday(venue.hours);
-  const week = weekHours(venue.hours);
+  const week = weekHours(t.format, venue.hours);
   const todayRow = week.find((row) => row.day === today)!;
   const state = venue.openStatus?.status;
   // 휴무일은 칩("오늘 휴무")만으로 충분하다
   const todayText =
-    state === 'DAY_OFF' ? null : todayRow.ranges.length === 0 ? '오늘은 쉬어요' : `오늘 ${todayRow.ranges.join(', ')}`;
+    state === 'DAY_OFF' ? null : todayRow.ranges.length === 0 ? t.hours.offToday : t.hours.today(todayRow.ranges.join(', '));
 
   return (
     <View>
       <Touchable
-        label={`영업시간 ${open ? '접기' : '펼치기'}`}
+        label={open ? t.hours.collapse : t.hours.expand}
         onPress={() => setOpen((value) => !value)}
         style={styles.row}>
         <Feather name="clock" size={15} color={colors.muted} />
         {state && (
           <View style={[styles.chip, state === 'OPEN' && styles.chipOpen]}>
-            <Text style={[styles.chipText, state === 'OPEN' && styles.chipTextOpen]}>{STATE_LABEL[state]}</Text>
+            <Text style={[styles.chipText, state === 'OPEN' && styles.chipTextOpen]}>{t.format.state[state]}</Text>
           </View>
         )}
         {todayText && (
@@ -65,10 +60,10 @@ export function TodayHours({ venue }: { venue: Pick<VenueDetail, 'hours' | 'open
             const isToday = row.day === today;
             return (
               <View key={row.day} style={styles.day}>
-                <Text style={[styles.dayName, isToday && styles.bold]}>{row.day}</Text>
+                <Text style={[styles.dayName, isToday && styles.bold]}>{t.format.dayShort[WEEKDAYS.indexOf(row.day)]}</Text>
                 <View style={styles.dayBody}>
                   <Text style={[styles.dayText, isToday && styles.bold]}>
-                    {row.ranges.length ? row.ranges.join(', ') : '휴무'}
+                    {row.ranges.length ? row.ranges.join(', ') : t.hours.dayOff}
                   </Text>
                   {row.notes.map((note) => (
                     <Text key={note} style={styles.note}>
@@ -80,7 +75,9 @@ export function TodayHours({ venue }: { venue: Pick<VenueDetail, 'hours' | 'open
             );
           })}
           {venue.closedDates.length > 0 && (
-            <Text style={styles.closed}>임시 휴무 · {venue.closedDates.map(closedDateText).join(', ')}</Text>
+            <Text style={styles.closed}>
+              {t.hours.tempClosed} · {venue.closedDates.map((date) => closedDateText(t.format, date)).join(', ')}
+            </Text>
           )}
         </View>
       )}

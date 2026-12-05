@@ -16,6 +16,7 @@ import { toVenueQuery } from '@/components/venue/filters';
 import { VenueRow } from '@/components/venue/VenueRow';
 import { useHeading } from '@/hooks/useHeading';
 import { useMapStartLocation } from '@/hooks/useMapStartLocation';
+import { useText } from '@/i18n';
 import { useVenueSearch } from '@/state/VenueSearch';
 import { colors, screenPadding } from '@/theme';
 
@@ -33,6 +34,7 @@ const MAX_PINS = 100;
  * 핀을 누르면 아래에 그 매장 카드가 뜬다.
  */
 export default function MapScreen() {
+  const t = useText().venue;
   const { filters, setFilters, keyword, location, toggleLocation } = useVenueSearch();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [authFailed, setAuthFailed] = useState(false);
@@ -109,19 +111,19 @@ export default function MapScreen() {
         <View style={styles.filters}>
           <FilterBar filters={filters} onChange={setFilters} location={location} onToggleLocation={toggleLocation} />
         </View>
-        <Touchable label="목록으로 보기" onPress={() => router.navigate('/')} style={styles.listButton}>
+        <Touchable label={t.map.showList} onPress={() => router.navigate('/')} style={styles.listButton}>
           <Feather name="list" size={15} color={colors.ink} />
-          <Text style={styles.listText}>목록</Text>
+          <Text style={styles.listText}>{t.map.list}</Text>
         </Touchable>
       </View>
 
       <View style={styles.map} onLayout={(event) => setAreaHeight(event.nativeEvent.layout.height)}>
         {!CLIENT_ID ? (
-          <EmptyView message="지도 키(EXPO_PUBLIC_NAVER_MAP_CLIENT_ID)를 설정하면 지도가 보여요." />
+          <EmptyView message={t.map.noKey} />
         ) : authFailed ? (
-          <EmptyView message="지도를 불러오지 못했어요. 지도 키와 등록한 주소를 확인해 주세요." />
+          <EmptyView message={t.map.authFailed} />
         ) : venues.isError ? (
-          <ErrorView message="매장 정보를 불러오지 못했어요." onRetry={() => venues.refetch()} />
+          <ErrorView message={t.loadError} onRetry={() => venues.refetch()} />
         ) : (
           <NaverMap
             clientId={CLIENT_ID}
@@ -142,22 +144,22 @@ export default function MapScreen() {
             level={sheetLevel}
             onLevelChange={setSheetLevel}
             floating={
-              <Touchable label="내 위치로 이동" onPress={goToMyLocation} style={styles.myLocation}>
+              <Touchable label={t.map.myLocation} onPress={goToMyLocation} style={styles.myLocation}>
                 <Feather name="crosshair" size={20} color={myLocation ? colors.myLocation : colors.ink} />
               </Touchable>
             }
             header={
               selected ? (
                 <View style={styles.sheetHead}>
-                  <Text style={styles.sheetTitle}>매장 정보</Text>
-                  <Touchable label="목록으로 돌아가기" onPress={clearSelection} style={styles.close}>
+                  <Text style={styles.sheetTitle}>{t.map.venueInfo}</Text>
+                  <Touchable label={t.map.backToList} onPress={clearSelection} style={styles.close}>
                     <Feather name="x" size={20} color={colors.ink} />
                   </Touchable>
                 </View>
               ) : (
                 <View style={styles.sheetHead}>
                   <Text style={styles.sheetTitle}>
-                    {venues.isPending ? '매장을 불러오는 중이에요' : `매장 ${located.length}곳`}
+                    {venues.isPending ? t.map.loading : t.map.count(located.length)}
                   </Text>
                 </View>
               )
@@ -172,7 +174,7 @@ export default function MapScreen() {
                 keyExtractor={(venue) => String(venue.id)}
                 renderItem={({ item }) => <VenueRow venue={item} />}
                 ListEmptyComponent={
-                  venues.isPending ? undefined : <Text style={styles.hint}>이 조건에 맞는 매장이 없어요.</Text>
+                  venues.isPending ? undefined : <Text style={styles.hint}>{t.noMatch}</Text>
                 }
                 // 시트가 다 올라가지 않았을 때도 마지막 매장까지 보이게, 화면 밖으로 내려간 만큼 아래 여백을 둔다
                 contentContainerStyle={{

@@ -9,21 +9,23 @@ import { IconMessage } from '@/components/IconMessage';
 import { ErrorView, LoadingView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { seoulDateText } from '@/format/saved';
+import { useText } from '@/i18n';
 import { useAuth } from '@/state/Auth';
 import { colors, screenPadding } from '@/theme';
 
 /** 내가 작성한 리뷰: 매장 · 별점 · 고친 날. 누르면 그 리뷰를 고치는 화면 */
 export default function MyReviewsScreen() {
+  const t = useText().review;
   const { signedIn } = useAuth();
   const reviews = useQuery({ queryKey: MY_REVIEWS_KEY, queryFn: getMyReviews, enabled: signedIn });
 
   return (
     <View style={styles.screen}>
-      <BackHeader title="내가 작성한 리뷰" />
+      <BackHeader title={t.mine} />
       {reviews.isPending ? (
         <LoadingView />
       ) : reviews.isError ? (
-        <ErrorView message="리뷰를 불러오지 못했어요." onRetry={() => reviews.refetch()} />
+        <ErrorView message={t.listError} onRetry={() => reviews.refetch()} />
       ) : (
         <FlatList
           data={reviews.data}
@@ -33,8 +35,8 @@ export default function MyReviewsScreen() {
           ListEmptyComponent={
             <IconMessage
               icon="edit-3"
-              message="아직 작성한 리뷰가 없어요."
-              action={{ label: '매장 둘러보기', onPress: () => router.navigate('/') }}
+              message={t.noneYet}
+              action={{ label: t.browse, onPress: () => router.navigate('/') }}
             />
           }
         />
@@ -44,14 +46,15 @@ export default function MyReviewsScreen() {
 }
 
 function ReviewRow({ review }: { review: MyReview }) {
+  const t = useText().review;
   return (
-    <Touchable label={`${review.venueName} 리뷰`} onPress={() => router.push(`/review/${review.venueId}`)} style={styles.row}>
+    <Touchable label={t.reviewOf(review.venueName)} onPress={() => router.push(`/review/${review.venueId}`)} style={styles.row}>
       <View style={styles.text}>
         <Text numberOfLines={1} style={styles.name}>
           {review.venueName}
         </Text>
         <View style={styles.meta}>
-          <Text accessibilityLabel={`별점 ${review.rating}점`} style={styles.stars}>
+          <Text accessibilityLabel={t.stars(review.rating)} style={styles.stars}>
             {'★'.repeat(review.rating)}
             <Text style={styles.starsOff}>{'★'.repeat(5 - review.rating)}</Text>
           </Text>

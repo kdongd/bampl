@@ -6,6 +6,7 @@ import { confirm } from '@/components/confirm';
 import { BackHeader } from '@/components/Headers';
 import { Touchable } from '@/components/Touchable';
 import { loginMethods } from '@/format/account';
+import { text, useText } from '@/i18n';
 import { useAuth } from '@/state/Auth';
 import { clearRecentVenues } from '@/state/recentVenues';
 import { colors, screenPadding, typography } from '@/theme';
@@ -15,13 +16,12 @@ export default function SettingsScreen() {
   const { me, withdraw } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const account = useText().account;
+  const t = account.settings;
 
   const askWithdraw = async () => {
-    const ok = await confirm(
-      '탈퇴할까요?',
-      '이메일 · 로그인 수단 · 세이브한 매장이 지워지고 되돌릴 수 없어요. 남긴 리뷰는 누가 썼는지 모르게 남아요.',
-      '탈퇴',
-    );
+    const messages = text().account.settings;
+    const ok = await confirm(messages.withdrawTitle, messages.withdrawMessage, messages.withdrawOk);
     if (!ok) return;
     setBusy(true);
     setError('');
@@ -30,20 +30,20 @@ export default function SettingsScreen() {
       clearRecentVenues();
       router.dismissTo('/');
     } catch {
-      setError('탈퇴하지 못했어요. 다시 시도해 주세요.');
+      setError(messages.withdrawFailed);
       setBusy(false);
     }
   };
 
   return (
     <View style={styles.screen}>
-      <BackHeader title="설정" />
+      <BackHeader title={t.title} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" style={[typography.sectionTitle, styles.title]}>
-          계정
+          {t.account}
         </Text>
-        <Row label="이메일" value={me?.email ?? '없음'} />
-        <Row label="로그인 수단" value={me ? loginMethods(me) : '-'} />
+        <Row label={account.email} value={me?.email ?? account.none} />
+        <Row label={t.loginMethods} value={me ? loginMethods(me, account) : '-'} />
 
         {!!error && (
           <Text accessibilityRole="alert" style={styles.error}>
@@ -51,8 +51,8 @@ export default function SettingsScreen() {
           </Text>
         )}
         {me && (
-          <Touchable label="탈퇴하기" disabled={busy} onPress={askWithdraw} style={styles.withdraw}>
-            <Text style={styles.withdrawText}>탈퇴하기</Text>
+          <Touchable label={t.withdraw} disabled={busy} onPress={askWithdraw} style={styles.withdraw}>
+            <Text style={styles.withdrawText}>{t.withdraw}</Text>
           </Touchable>
         )}
       </ScrollView>

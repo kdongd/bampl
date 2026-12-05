@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { text } from '@/i18n';
+
 import {
   LABEL_ZOOM,
   MY_LOCATION_ANCHOR,
@@ -31,7 +33,7 @@ function loadNaverMaps(clientId: string): Promise<any> {
     script.onload = () => resolve((window as NaverWindow).naver.maps);
     script.onerror = () => {
       loading = undefined;
-      reject(new Error('네이버 지도를 불러오지 못했어요.'));
+      reject(new Error(text().venue.map.scriptError));
     };
     document.head.appendChild(script);
   });

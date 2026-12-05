@@ -7,6 +7,7 @@ import type { EventOccurrence } from '@/api/events';
 import { Touchable } from '@/components/Touchable';
 import { VenuePhoto } from '@/components/venue/VenuePhoto';
 import { eventTimeText, ticketDateText } from '@/format/event';
+import { useText } from '@/i18n';
 import { colors } from '@/theme';
 
 type Props = {
@@ -19,12 +20,13 @@ type Props = {
 
 /** 티켓처럼 생긴 행사 카드: 위는 포스터 · 행사 정보, 점선 아래는 날짜. 실제 입장권이 아니라 모양만 빌린 것 */
 export function TicketCard({ event, bookmark, ended = false }: Props) {
-  const time = eventTimeText(event.startsAt, event.endsAt);
+  const t = useText().event;
+  const time = eventTimeText(event.startsAt, event.endsAt, t);
   // 저장 버튼은 카드(누르면 상세) 안에 넣지 않고 위에 겹친다 — 버튼 안에 버튼을 두지 않으려고
   return (
     <View style={[styles.wrap, ended && styles.ended]}>
       <Touchable
-        label={`${event.title}, ${event.place.neighborhood.name} ${event.place.name}, ${time} 상세`}
+        label={t.cardDetail(`${event.title}, ${event.place.neighborhood.name} ${event.place.name}, ${time}`)}
         onPress={() => router.push(`/events/${event.eventId}`)}
         style={styles.card}>
         <View style={styles.top}>
@@ -45,7 +47,7 @@ export function TicketCard({ event, bookmark, ended = false }: Props) {
         <DashedLine />
         <View style={styles.bottom}>
           <Text style={styles.date}>
-            {ended ? '끝난 행사 · ' : ''}
+            {ended ? t.endedPrefix : ''}
             {ticketDateText(event.startsAt)}
           </Text>
           {!bookmark && <MaterialCommunityIcons name="ticket-outline" size={18} color={colors.muted} />}
@@ -53,7 +55,7 @@ export function TicketCard({ event, bookmark, ended = false }: Props) {
       </Touchable>
       {bookmark && (
         <Touchable
-          label={bookmark.saved ? `${event.title} 저장 취소` : `${event.title} 저장`}
+          label={bookmark.saved ? t.unsaveOf(event.title) : t.saveOf(event.title)}
           selected={bookmark.saved}
           onPress={bookmark.onPress}
           style={styles.bookmark}>

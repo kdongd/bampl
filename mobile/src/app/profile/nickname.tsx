@@ -7,7 +7,8 @@ import { updateNickname } from '@/api/auth';
 import { ApiError } from '@/api/client';
 import { BackHeader } from '@/components/Headers';
 import { Touchable } from '@/components/Touchable';
-import { isValidNickname, NICKNAME_RULE } from '@/format/account';
+import { isValidNickname } from '@/format/account';
+import { text, useText } from '@/i18n';
 import { ME_KEY, useAuth } from '@/state/Auth';
 import { colors, screenPadding } from '@/theme';
 
@@ -18,6 +19,7 @@ export default function NicknameScreen() {
   const [nickname, setNickname] = useState(me?.nickname ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const t = useText().account.nickname;
 
   const trimmed = nickname.trim();
   const valid = isValidNickname(trimmed);
@@ -31,43 +33,44 @@ export default function NicknameScreen() {
       queryClient.setQueryData(ME_KEY, updated);
       router.back();
     } catch (e) {
-      setError(e instanceof ApiError && e.status === 400 ? NICKNAME_RULE : '저장하지 못했어요. 다시 시도해 주세요.');
+      const messages = text().account.nickname;
+      setError(e instanceof ApiError && e.status === 400 ? messages.rule : messages.saveFailed);
       setBusy(false);
     }
   };
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
-      <BackHeader title="닉네임" />
+      <BackHeader title={t.title} />
       <View style={styles.content}>
-        <Text style={styles.label}>닉네임</Text>
+        <Text style={styles.label}>{t.title}</Text>
         <TextInput
           value={nickname}
           onChangeText={(text) => {
             setNickname(text);
             setError('');
           }}
-          placeholder="닉네임을 입력해 주세요"
+          placeholder={t.placeholder}
           placeholderTextColor={colors.muted}
           maxLength={12}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="done"
           onSubmitEditing={() => valid && changed && !busy && void save()}
-          accessibilityLabel="닉네임"
+          accessibilityLabel={t.title}
           style={[styles.input, (!!error || (trimmed.length > 0 && !valid)) && styles.inputError]}
         />
         <Text accessibilityRole={error ? 'alert' : undefined} style={[styles.help, !!error && styles.helpError]}>
-          {error || NICKNAME_RULE}
+          {error || t.rule}
         </Text>
       </View>
       <View style={styles.bottom}>
         <Touchable
-          label="저장"
+          label={t.save}
           disabled={!valid || !changed || busy}
           onPress={save}
           style={[styles.submit, (!valid || !changed || busy) && styles.submitOff]}>
-          <Text style={styles.submitText}>저장</Text>
+          <Text style={styles.submitText}>{t.save}</Text>
         </Touchable>
       </View>
     </KeyboardAvoidingView>

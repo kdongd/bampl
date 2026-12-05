@@ -1,6 +1,7 @@
 import type { EventDetail } from '@/api/events';
+import type { Text } from '@/i18n';
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+type EventText = Text['event'];
 
 /** "2026-12-04" → 요일 숫자 (일 0 ~ 토 6). 폰 시간대와 상관없이 날짜만 본다 */
 function weekdayOf(date: string): number {
@@ -12,40 +13,45 @@ function weekdayOf(date: string): number {
 const datePart = (iso: string) => iso.slice(0, 10);
 const timePart = (iso: string) => iso.slice(11, 16);
 
+/** "2026-12-04" → 달 · 날 숫자 */
+const monthNumber = (date: string) => Number(date.slice(5, 7));
+const dayNumber = (date: string) => Number(date.slice(8, 10));
+
 /** 날짜 타일: { weekday: '금', day: 4 } */
-export function dateTile(iso: string): { weekday: string; day: number } {
+export function dateTile(iso: string, t: EventText): { weekday: string; day: number } {
   const date = datePart(iso);
-  return { weekday: WEEKDAYS[weekdayOf(date)], day: Number(date.slice(8, 10)) };
+  return { weekday: t.weekdays[weekdayOf(date)], day: dayNumber(date) };
 }
 
 /** "12월 4일 (금)" */
-export function eventDateText(iso: string): string {
+export function eventDateText(iso: string, t: EventText): string {
   const date = datePart(iso);
-  return `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일 (${WEEKDAYS[weekdayOf(date)]})`;
+  return t.date(monthNumber(date), dayNumber(date), t.weekdays[weekdayOf(date)]);
 }
 
 /** "22:00 ~ 04:00" — 다음 날 끝나면 "~ 다음 날 04:00" */
-export function eventTimeText(startsAt: string, endsAt: string): string {
+export function eventTimeText(startsAt: string, endsAt: string, t: EventText): string {
   const nextDay = datePart(endsAt) !== datePart(startsAt);
-  return `${timePart(startsAt)} ~ ${nextDay ? '다음 날 ' : ''}${timePart(endsAt)}`;
+  return t.timeRange(timePart(startsAt), timePart(endsAt), nextDay);
 }
 
-const WEEKDAY_NAMES: Record<EventDetail['weekdays'][number], string> = {
-  MONDAY: '월',
-  TUESDAY: '화',
-  WEDNESDAY: '수',
-  THURSDAY: '목',
-  FRIDAY: '금',
-  SATURDAY: '토',
-  SUNDAY: '일',
+/** 서버 요일 이름 → 요일 숫자 (일 0 ~ 토 6) */
+const WEEKDAY_INDEX: Record<EventDetail['weekdays'][number], number> = {
+  MONDAY: 1,
+  TUESDAY: 2,
+  WEDNESDAY: 3,
+  THURSDAY: 4,
+  FRIDAY: 5,
+  SATURDAY: 6,
+  SUNDAY: 0,
 };
 
 /** "매주 금 · 토" (+ "12월 31일까지"). 한 번만 열리면 null */
-export function repeatText(event: Pick<EventDetail, 'weekdays' | 'repeatUntil'>): string | null {
+export function repeatText(event: Pick<EventDetail, 'weekdays' | 'repeatUntil'>, t: EventText): string | null {
   if (!event.weekdays.length) return null;
-  const days = `매주 ${event.weekdays.map((day) => WEEKDAY_NAMES[day]).join(' · ')}`;
+  const days = t.weekly(event.weekdays.map((day) => t.weekdays[WEEKDAY_INDEX[day]]).join(' · '));
   if (!event.repeatUntil) return days;
-  return `${days} · ${Number(event.repeatUntil.slice(5, 7))}월 ${Number(event.repeatUntil.slice(8, 10))}일까지`;
+  return `${days} · ${t.until(monthNumber(event.repeatUntil), dayNumber(event.repeatUntil))}`;
 }
 
 /** 서버가 한 번에 주는 최대 날짜 수 */
@@ -53,12 +59,7 @@ const MAX_RANGE_DAYS = 31;
 
 export type DatePreset = 'all' | 'today' | 'week' | 'weekend';
 
-export const DATE_PRESETS: { key: DatePreset; label: string }[] = [
-  { key: 'all', label: '전체 일정' },
-  { key: 'today', label: '오늘' },
-  { key: 'week', label: '이번 주' },
-  { key: 'weekend', label: '주말' },
-];
+export const DATE_PRESETS: DatePreset[] = ['all', 'today', 'week', 'weekend'];
 
 /** "2026-12-04" 형식으로 하루씩 더하기 */
 export function addDays(date: string, days: number): string {
@@ -87,18 +88,17 @@ export function presetRange(preset: DatePreset, today: string): { from: string; 
   return { from: saturday, to: addDays(saturday, 1) };
 }
 
-const WEEKDAY_FULL = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 const WEEKDAY_EN = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const MONTH_EN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 /** "12월 9일" */
-export function shortDateText(date: string): string {
-  return `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
+export function shortDateText(date: string, t: EventText): string {
+  return t.shortDate(monthNumber(date), dayNumber(date));
 }
 
 /** 목록 날짜 묶음 제목: "12월 5일 토요일" */
-export function dayHeaderText(date: string): string {
-  return `${shortDateText(date)} ${WEEKDAY_FULL[weekdayOf(date)]}`;
+export function dayHeaderText(date: string, t: EventText): string {
+  return t.dayHeader(monthNumber(date), dayNumber(date), t.weekdaysFull[weekdayOf(date)]);
 }
 
 /** HOT NOW 카드: "12.05 SAT · 23:00" */
@@ -140,8 +140,8 @@ export function addMonths(month: Month, months: number): Month {
 }
 
 /** "2026년 12월" */
-export function monthTitle(month: Month): string {
-  return `${month.slice(0, 4)}년 ${Number(month.slice(5, 7))}월`;
+export function monthTitle(month: Month, t: EventText): string {
+  return t.monthTitle(Number(month.slice(0, 4)), Number(month.slice(5, 7)));
 }
 
 function lastDayOf(month: Month): string {

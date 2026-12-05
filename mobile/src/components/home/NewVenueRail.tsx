@@ -3,17 +3,19 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import type { VenueSummary } from '@/api/venues';
 import { Touchable } from '@/components/Touchable';
+import { useText } from '@/i18n';
 import { VenuePhoto } from '@/components/venue/VenuePhoto';
 import { colors, screenPadding } from '@/theme';
 
 /** 홈 매장 가로 카드 줄 (지금 영업 중). 사진 위에 하트는 두지 않는다. */
 export function NewVenueRail({ venues }: { venues: VenueSummary[] }) {
+  const t = useText().home;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
       {venues.map((venue) => (
         <Touchable
           key={venue.id}
-          label={`${venue.name} 상세`}
+          label={t.detail(venue.name)}
           onPress={() => router.push(`/venues/${venue.id}`)}
           style={styles.tile}>
           <VenuePhoto uri={venue.thumbnailUrl} style={styles.photo} />

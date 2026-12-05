@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { VenuePhoto } from '@/components/venue/VenuePhoto';
+import { useText } from '@/i18n';
 
 /** 점은 이만큼까지만 보여 준다 (넘으면 "1 / 12" 글자만) */
 const MAX_DOTS = 8;
@@ -18,6 +19,7 @@ type Props = {
 
 /** 화면 끝까지 꽉 찬 매장 사진. 옆으로 넘기고, 아래에 점과 "1 / 6"을 보여 준다. */
 export function PhotoGallery({ urls, width, height, onOpen, overlay }: Props) {
+  const t = useText().venue;
   const [page, setPage] = useState(0);
 
   return (
@@ -35,7 +37,7 @@ export function PhotoGallery({ urls, width, height, onOpen, overlay }: Props) {
             <Pressable
               key={`${index}-${url}`}
               accessibilityRole="imagebutton"
-              accessibilityLabel={`사진 ${index + 1} 크게 보기`}
+              accessibilityLabel={t.detail.openPhoto(index + 1)}
               onPress={() => onOpen(index)}>
               <VenuePhoto uri={url} iconSize={34} style={{ width, height }} />
             </Pressable>

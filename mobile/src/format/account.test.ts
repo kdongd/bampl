@@ -1,12 +1,21 @@
+import { account } from '@/i18n/account';
+
 import { isValidNickname, joinedText, loginMethods } from './account';
+
+const ko = account.ko;
+const en = account.en;
 
 describe('loginMethods', () => {
   it('연결한 소셜 다음에 이메일을 붙인다', () => {
-    expect(loginMethods({ providers: ['KAKAO', 'NAVER'], hasPassword: true })).toBe('카카오 · 네이버 · 이메일');
+    expect(loginMethods({ providers: ['KAKAO', 'NAVER'], hasPassword: true }, ko)).toBe('카카오 · 네이버 · 이메일');
   });
 
   it('소셜만 있으면 소셜만', () => {
-    expect(loginMethods({ providers: ['GOOGLE'], hasPassword: false })).toBe('Google');
+    expect(loginMethods({ providers: ['GOOGLE'], hasPassword: false }, ko)).toBe('Google');
+  });
+
+  it('영어', () => {
+    expect(loginMethods({ providers: ['KAKAO'], hasPassword: true }, en)).toBe('Kakao · Email');
   });
 });
 
@@ -22,7 +31,12 @@ describe('isValidNickname', () => {
 
 describe('joinedText', () => {
   it('가입한 달을 한국어로', () => {
-    expect(joinedText('2026-12')).toBe('2026년 12월 가입');
-    expect(joinedText('2027-03')).toBe('2027년 3월 가입');
+    expect(joinedText('2026-12', ko)).toBe('2026년 12월 가입');
+    expect(joinedText('2027-03', ko)).toBe('2027년 3월 가입');
+  });
+
+  it('영어는 달 이름으로', () => {
+    expect(joinedText('2026-12', en)).toBe('Joined Dec 2026');
+    expect(joinedText('2027-03', en)).toBe('Joined Mar 2027');
   });
 });

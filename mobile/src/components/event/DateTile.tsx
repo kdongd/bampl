@@ -1,11 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { dateTile } from '@/format/event';
+import { useText } from '@/i18n';
 import { colors } from '@/theme';
 
 /** 요일 + 날짜 숫자 작은 칸 (예전 앱 "이번 주 행사"와 같은 모양) */
 export function DateTile({ startsAt }: { startsAt: string }) {
-  const { weekday, day } = dateTile(startsAt);
+  const t = useText().event;
+  const { weekday, day } = dateTile(startsAt, t);
   return (
     <View style={styles.tile}>
       <Text style={styles.weekday}>{weekday}</Text>

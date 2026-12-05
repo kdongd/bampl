@@ -10,43 +10,46 @@ import { IconMessage } from '@/components/IconMessage';
 import { Avatar } from '@/components/my/Avatar';
 import { ErrorView, LoadingView } from '@/components/StateView';
 import { joinedText } from '@/format/account';
+import { useText } from '@/i18n';
 import { colors, screenPadding } from '@/theme';
 
 /** 공개 프로필: 프로필 공유 링크로 여는 화면. 사진 · 닉네임 · 가입한 달 · 리뷰 수 · 저장한 매장 수 */
 export default function PublicProfileScreen() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
   const profile = useQuery({ queryKey: publicProfileKey(userId), queryFn: () => getPublicProfile(userId) });
+  const account = useText().account;
+  const t = account.publicProfile;
   const notFound = profile.error instanceof ApiError && profile.error.status === 404;
 
   return (
     <View style={styles.screen}>
-      <BackHeader title="프로필" />
+      <BackHeader title={t.title} />
       {profile.isPending ? (
         <LoadingView />
       ) : notFound ? (
         <IconMessage
           icon="user-x"
-          message="탈퇴했거나 없는 회원이에요."
-          action={{ label: '밤플 둘러보기', onPress: () => router.replace('/') }}
+          message={t.notFound}
+          action={{ label: t.browse, onPress: () => router.replace('/') }}
         />
       ) : profile.isError ? (
-        <ErrorView message="프로필을 불러오지 못했어요." onRetry={() => profile.refetch()} />
+        <ErrorView message={t.loadFailed} onRetry={() => profile.refetch()} />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
           <Avatar uri={profile.data.profileImageUrl} size={96} />
           <Text accessibilityRole="header" numberOfLines={1} style={styles.name}>
-            {profile.data.nickname ?? '밤플 회원'}
+            {profile.data.nickname ?? account.member}
           </Text>
-          <Text style={styles.joined}>{joinedText(profile.data.joinedMonth)}</Text>
+          <Text style={styles.joined}>{joinedText(profile.data.joinedMonth, account)}</Text>
 
           <View style={styles.stats}>
-            <Stat count={profile.data.reviewCount} label="작성한 리뷰" />
+            <Stat count={profile.data.reviewCount} label={t.reviews} />
             <View style={styles.statLine} />
-            <Stat count={profile.data.saveCount} label="저장한 매장" />
+            <Stat count={profile.data.saveCount} label={t.saves} />
           </View>
 
           <View style={styles.cta}>
-            <ActionButton label="밤플에서 서울의 밤 둘러보기" icon="moon" onPress={() => router.replace('/')} />
+            <ActionButton label={t.explore} icon="moon" onPress={() => router.replace('/')} />
           </View>
         </ScrollView>
       )}

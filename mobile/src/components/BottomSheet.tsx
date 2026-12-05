@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useText } from '@/i18n';
 import { colors, touchSize, typography } from '@/theme';
 
 import { Touchable } from './Touchable';
@@ -12,17 +13,18 @@ type Props = { open: boolean; title: string; onClose: () => void; children: Reac
 /** 아래에서 올라오는 시트 (필터 고르기 등). 바깥을 누르거나 X로 닫는다. */
 export function BottomSheet({ open, title, onClose, children }: Props) {
   const insets = useSafeAreaInsets();
+  const t = useText().common;
 
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.area}>
-        <Pressable accessibilityLabel="닫기" onPress={onClose} style={StyleSheet.absoluteFill} />
+        <Pressable accessibilityLabel={t.close} onPress={onClose} style={StyleSheet.absoluteFill} />
         <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.head}>
             <Text accessibilityRole="header" style={typography.title}>
               {title}
             </Text>
-            <Touchable label="닫기" onPress={onClose} style={styles.close}>
+            <Touchable label={t.close} onPress={onClose} style={styles.close}>
               <Feather name="x" size={22} color={colors.ink} />
             </Touchable>
           </View>
