@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: 15, color: colors.ink },
   value: { flex: 1, textAlign: 'right', fontSize: 14, color: colors.muted },
-  error: { marginTop: 16, color: '#9A331C', fontSize: 14 },
+  error: { marginTop: 16, color: colors.danger, fontSize: 14 },
   withdraw: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: 32 },
   withdrawText: { color: colors.muted, fontSize: 13, textDecorationLine: 'underline' },
 });

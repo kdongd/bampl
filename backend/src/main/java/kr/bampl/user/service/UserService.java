@@ -2,8 +2,10 @@ package kr.bampl.user.service;
 
 import java.time.Clock;
 import kr.bampl.auth.service.TokenService;
+import kr.bampl.event.repository.EventSaveRepository;
 import kr.bampl.global.exception.BusinessException;
 import kr.bampl.global.exception.ErrorCode;
+import kr.bampl.review.repository.SaveRepository;
 import kr.bampl.user.dto.MeResponse;
 import kr.bampl.user.entity.User;
 import kr.bampl.user.repository.UserRepository;
@@ -17,6 +19,8 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final TokenService tokenService;
+    private final SaveRepository saveRepository;
+    private final EventSaveRepository eventSaveRepository;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -24,10 +28,19 @@ public class UserService {
         return MeResponse.from(getActiveUser(userId));
     }
 
-    /** 탈퇴: 개인정보를 지우고 모든 기기에서 로그아웃 */
+    @Transactional
+    public MeResponse changeNickname(Long userId, String nickname) {
+        User user = getActiveUser(userId);
+        user.changeNickname(nickname);
+        return MeResponse.from(user);
+    }
+
+    /** 탈퇴: 개인정보 · 저장한 매장과 행사를 지우고 모든 기기에서 로그아웃 (리뷰는 누가 썼는지 모르게 남긴다) */
     @Transactional
     public void withdraw(Long userId) {
         getActiveUser(userId).withdraw(clock.instant());
+        saveRepository.deleteAllByUserId(userId);
+        eventSaveRepository.deleteAllByUserId(userId);
         tokenService.revokeAll(userId);
     }
 

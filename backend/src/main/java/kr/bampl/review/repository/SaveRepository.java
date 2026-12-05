@@ -7,6 +7,7 @@ import java.util.Set;
 import kr.bampl.review.entity.Save;
 import kr.bampl.review.entity.Save.SaveId;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -16,6 +17,11 @@ public interface SaveRepository extends JpaRepository<Save, SaveId> {
     /** 내 세이브, 최근 순 */
     @Query("select s from Save s join fetch s.venue v where s.id.userId = :userId and v.status = kr.bampl.venue.entity.VenueStatus.PUBLISHED order by s.createdAt desc")
     List<Save> findMine(@Param("userId") Long userId);
+
+    /** 탈퇴할 때 */
+    @Modifying
+    @Query("delete from Save s where s.id.userId = :userId")
+    void deleteAllByUserId(@Param("userId") Long userId);
 
     /** 이 매장들 중 내가 세이브한 매장 번호 (목록 카드의 세이브 표시) */
     @Query("select s.id.venueId from Save s where s.id.userId = :userId and s.id.venueId in :venueIds")

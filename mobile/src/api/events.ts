@@ -31,7 +31,12 @@ export type EventDetail = {
   upcoming: { startsAt: string; endsAt: string }[];
   weekdays: ('MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY')[];
   repeatUntil: string | null;
+  /** 내가 저장했는지 (로그인하지 않았으면 false) */
+  saved: boolean;
 };
+
+/** 내가 저장한 행사 한 칸: 다음 회차(다 끝났으면 마지막 회차) + 끝났는지 */
+export type SavedEvent = EventOccurrence & { ended: boolean };
 
 export type EventQuery = {
   from?: string;
@@ -58,7 +63,17 @@ export async function getEventDates(query: Omit<EventQuery, 'cursor' | 'size'>):
   return dates;
 }
 
-export const getEvent = (eventId: number) => request<EventDetail>(`/api/events/${eventId}`);
+export const getEvent = (eventId: number) => request<EventDetail>(`/api/events/${eventId}`, { auth: true });
+
+/** 행사 저장 · 저장 취소 (로그인 필요). 같은 요청을 두 번 보내도 결과가 같다 */
+export const setEventSaved = (eventId: number, saved: boolean) =>
+  request<void>(`/api/events/${eventId}/save`, { method: saved ? 'PUT' : 'DELETE', auth: true });
+
+/** 내가 저장한 행사: 다가오는 행사 가까운 순, 그 뒤에 끝난 행사 */
+export const getMySavedEvents = () => request<SavedEvent[]>('/api/me/event-saves', { auth: true });
+
+/** 행사를 저장하면 ['events']를 다시 받으므로 그 아래 키로 둔다 */
+export const MY_EVENT_SAVES_KEY = ['events', 'me', 'saves'] as const;
 
 /** 행사 종류 순서 · 이름 */
 export const EVENT_CATEGORIES: { category: EventCategory; label: string }[] = [

@@ -7,6 +7,8 @@ export type Me = {
   id: number;
   /** 소셜로만 가입했고 제공자가 확인한 이메일이 없으면 null */
   email: string | null;
+  /** 닉네임 (정하지 않았으면 null) */
+  nickname: string | null;
   providers: ('GOOGLE' | 'KAKAO' | 'NAVER')[];
   hasPassword: boolean;
   role: 'USER' | 'ADMIN';
@@ -46,5 +48,9 @@ export const logout = (refreshToken: string) =>
   request<void>('/api/auth/logout', { ...json({ refreshToken }), auth: true });
 
 export const fetchMe = () => request<Me>('/api/me', { auth: true });
+
+/** 닉네임 바꾸기: 2~12자 한글 · 영문 · 숫자 · 밑줄 */
+export const updateNickname = (nickname: string) =>
+  request<Me>('/api/me', { ...json({ nickname }), method: 'PATCH', auth: true });
 
 export const withdraw = () => request<void>('/api/me', { method: 'DELETE', auth: true });

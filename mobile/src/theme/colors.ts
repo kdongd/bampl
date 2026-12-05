@@ -30,6 +30,8 @@ export const colors = {
   tabDroplet: 'rgba(255, 255, 255, 0.72)',
   tabDropletEdge: 'rgba(0, 0, 0, 0.08)',
   shade: 'rgba(0, 0, 0, 0.35)',
+  /** 입력 오류 · 실패 안내 글자 */
+  danger: '#9A331C',
 } as const;
 
 /** 검색창 · 버튼 묶음 바탕에 아주 옅게 까는 세로 그라데이션 */

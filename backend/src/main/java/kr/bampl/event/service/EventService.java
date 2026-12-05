@@ -14,9 +14,11 @@ import kr.bampl.event.dto.EventOccurrenceResponse;
 import kr.bampl.event.dto.EventPlaceResponse;
 import kr.bampl.event.dto.EventSearchCondition;
 import kr.bampl.event.entity.Event;
+import kr.bampl.event.entity.EventSave.EventSaveId;
 import kr.bampl.event.entity.EventSchedule;
 import kr.bampl.event.entity.EventSchedule.Occurrence;
 import kr.bampl.event.repository.EventRepository;
+import kr.bampl.event.repository.EventSaveRepository;
 import kr.bampl.global.exception.BusinessException;
 import kr.bampl.global.exception.ErrorCode;
 import kr.bampl.global.storage.StorageUrls;
@@ -44,6 +46,7 @@ public class EventService {
             Comparator.comparing(Occurrence::startsAt).thenComparing(occurrence -> occurrence.event().getId());
 
     private final EventRepository eventRepository;
+    private final EventSaveRepository eventSaveRepository;
     private final StorageUrls storageUrls;
     private final Clock clock;
 
@@ -76,7 +79,8 @@ public class EventService {
                 .toList();
     }
 
-    public EventDetailResponse getEvent(Long eventId) {
+    /** userId: 로그인했으면 내 저장 여부를 같이 준다 (없으면 null) */
+    public EventDetailResponse getEvent(Long eventId, Long userId) {
         Event event = eventRepository.findById(eventId)
                 .filter(Event::isPublished)
                 .orElseThrow(() -> new BusinessException(ErrorCode.EVENT_NOT_FOUND));
@@ -103,7 +107,8 @@ public class EventService {
                 EventPlaceResponse.from(event),
                 sessions,
                 event.getWeekdays().stream().sorted().toList(),
-                event.getRepeatUntil());
+                event.getRepeatUntil(),
+                userId != null && eventSaveRepository.existsById(new EventSaveId(userId, eventId)));
     }
 
     /** 범위 안 회차 중 아직 끝나지 않은 것, 가까운 순 */
