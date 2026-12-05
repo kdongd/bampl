@@ -26,7 +26,7 @@ export function HomeHeader({ onOpenMenu, onOpenNotifications }: Props) {
         <Touchable
           label={t.language}
           onPress={() => setLanguage(language === 'ko' ? 'en' : 'ko')}
-          style={styles.action}>
+          style={[styles.action, styles.languageAction]}>
           <Text style={styles.language}>
             <Text style={language === 'ko' ? styles.languageOn : undefined}>KR</Text>
             {' / '}
@@ -65,6 +65,8 @@ const styles = StyleSheet.create({
   search: { flex: 1, minWidth: 0 },
   actions: { ...pill, width: '41.3%', minWidth: 132 },
   action: { flex: 1, minHeight: touchSize, alignItems: 'center', justifyContent: 'center' },
+  // 글자가 아이콘보다 넓어서 칸을 조금 넓히고, 묶음 왼쪽 끝에 붙어 보이지 않게 띄운다
+  languageAction: { flex: 1.4, paddingLeft: 8 },
   language: { fontSize: 11, fontWeight: '500', letterSpacing: 0.2, color: colors.muted },
   languageOn: { fontWeight: '800', color: colors.icon },
 });
