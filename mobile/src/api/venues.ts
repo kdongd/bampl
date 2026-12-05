@@ -114,6 +114,8 @@ export type VenueReviews = {
   rating: Rating;
   tags: TagCount[];
   questions: QuestionSummary[];
+  /** 내가 쓴 리뷰 (로그인하지 않았거나 안 썼으면 null) */
+  myReview: MyReview | null;
 };
 
 export function getVenueReviews(venueId: number) {
@@ -130,8 +132,56 @@ export function getMySaves() {
   return request<VenueSummary[]>('/api/me/saves', { auth: true });
 }
 
-/** 내가 쓴 리뷰 한 개 */
-export type MyReview = { venueId: number; venueName: string; rating: number; tags: string[]; updatedAt: string };
+/** 내가 쓴 리뷰 한 개. 질문 답은 안 골랐으면 null */
+export type MyReview = {
+  venueId: number;
+  venueName: string;
+  rating: number;
+  tags: string[];
+  waitTime: string | null;
+  companion: string | null;
+  purpose: string | null;
+  reservation: string | null;
+  updatedAt: string;
+};
+
+/** 리뷰 쓰기 화면의 선택지: 태그 묶음 · 선택 질문. 글자는 서버가 정한다 */
+export type ReviewOption = { value: string; label: string };
+export type ReviewOptions = {
+  maxTags: number;
+  tagGroups: { value: string; label: string; tags: ReviewOption[] }[];
+  questions: { value: ReviewQuestion; label: string; answers: ReviewOption[] }[];
+};
+export type ReviewQuestion = 'WAIT_TIME' | 'COMPANION' | 'PURPOSE' | 'RESERVATION';
+
+export const REVIEW_OPTIONS_KEY = ['review-options'] as const;
+
+export function getReviewOptions() {
+  return request<ReviewOptions>('/api/review-options');
+}
+
+/** 리뷰 쓰기 · 고치기: 별점 1~5와 태그는 꼭, 질문 답은 null이어도 된다 */
+export type ReviewInput = {
+  rating: number;
+  tags: string[];
+  waitTime: string | null;
+  companion: string | null;
+  purpose: string | null;
+  reservation: string | null;
+};
+
+export function writeReview(venueId: number, review: ReviewInput) {
+  return request<MyReview>(`/api/venues/${venueId}/review`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(review),
+    auth: true,
+  });
+}
+
+export function deleteReview(venueId: number) {
+  return request<void>(`/api/venues/${venueId}/review`, { method: 'DELETE', auth: true });
+}
 
 /** 내가 쓴 리뷰 (로그인 필요). 최근에 쓰거나 고친 순 */
 export function getMyReviews() {

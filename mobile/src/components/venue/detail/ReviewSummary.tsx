@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { VenueReviews } from '@/api/venues';
+import { ActionButton } from '@/components/ActionButton';
 import { colors } from '@/theme';
 
 /** 태그는 많은 순으로 이만큼만 */
@@ -10,15 +11,27 @@ const MAX_TAGS = 8;
 /**
  * 리뷰 탭: 별점 · "이런 점이 좋았어요" 막대 · 질문 답 요약.
  * 리뷰는 글 없이 별점과 태그로만 쓴다. 별점 평균은 리뷰 5개부터 보인다.
+ * 맨 위 버튼으로 리뷰를 쓰거나, 이미 썼으면 고친다.
  */
-export function ReviewSummary({ reviews }: { reviews: VenueReviews }) {
-  const { rating, tags, questions } = reviews;
+export function ReviewSummary({ reviews, onWrite }: { reviews: VenueReviews; onWrite: () => void }) {
+  const { rating, tags, questions, myReview } = reviews;
+  const writeButton = (
+    <ActionButton icon="edit-3" label={myReview ? '내 리뷰 고치기' : '리뷰 쓰기'} onPress={onWrite} />
+  );
 
-  if (rating.count === 0) return <Text style={styles.empty}>아직 리뷰가 없어요.</Text>;
+  if (rating.count === 0) {
+    return (
+      <View style={styles.wrap}>
+        <Text style={styles.empty}>아직 리뷰가 없어요. 첫 리뷰를 남겨 주세요.</Text>
+        {writeButton}
+      </View>
+    );
+  }
 
   const top = tags.slice(0, MAX_TAGS);
   return (
     <View style={styles.wrap}>
+      {writeButton}
       <View style={styles.score}>
         <Feather name="star" size={22} color={colors.ink} />
         {rating.average !== null ? (
@@ -75,7 +88,7 @@ export function ReviewSummary({ reviews }: { reviews: VenueReviews }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: 24 },
-  empty: { paddingVertical: 24, fontSize: 14, color: colors.muted, textAlign: 'center' },
+  empty: { paddingTop: 24, fontSize: 14, color: colors.muted, textAlign: 'center' },
   score: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   average: { fontSize: 28, fontWeight: '800', color: colors.ink, letterSpacing: -0.5 },
   pending: { flexShrink: 1, fontSize: 14, color: colors.ink },

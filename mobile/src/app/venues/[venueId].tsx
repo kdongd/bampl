@@ -240,7 +240,7 @@ function Detail({ venue }: { venue: VenueDetail }) {
           {tab === 'photos' && <PhotoGrid urls={venue.photoUrls} onOpen={setViewer} />}
           {tab === 'reviews' &&
             (reviews.data ? (
-              <ReviewSummary reviews={reviews.data} />
+              <ReviewSummary reviews={reviews.data} onWrite={() => router.push(`/review/${venue.id}`)} />
             ) : reviews.isError ? (
               <ErrorView message="리뷰를 불러오지 못했어요." onRetry={() => reviews.refetch()} />
             ) : (
