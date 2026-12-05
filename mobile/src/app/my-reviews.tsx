@@ -12,7 +12,7 @@ import { seoulDateText } from '@/format/saved';
 import { useAuth } from '@/state/Auth';
 import { colors, screenPadding } from '@/theme';
 
-/** 내가 작성한 리뷰: 매장 · 별점 · 고친 날. 누르면 매장 상세(리뷰를 고칠 수 있는 곳) */
+/** 내가 작성한 리뷰: 매장 · 별점 · 고친 날. 누르면 그 리뷰를 고치는 화면 */
 export default function MyReviewsScreen() {
   const { signedIn } = useAuth();
   const reviews = useQuery({ queryKey: MY_REVIEWS_KEY, queryFn: getMyReviews, enabled: signedIn });
@@ -45,7 +45,7 @@ export default function MyReviewsScreen() {
 
 function ReviewRow({ review }: { review: MyReview }) {
   return (
-    <Touchable label={`${review.venueName} 리뷰`} onPress={() => router.push(`/venues/${review.venueId}`)} style={styles.row}>
+    <Touchable label={`${review.venueName} 리뷰`} onPress={() => router.push(`/review/${review.venueId}`)} style={styles.row}>
       <View style={styles.text}>
         <Text numberOfLines={1} style={styles.name}>
           {review.venueName}
