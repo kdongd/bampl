@@ -83,6 +83,20 @@ public class User extends BaseTimeEntity {
         socialAccounts.add(UserSocialAccount.create(this, provider, providerUserId));
     }
 
+    /** 소셜 연결 해제. 연결돼 있지 않으면 아무 일도 없다 */
+    public void unlinkSocial(SocialProvider provider) {
+        socialAccounts.removeIf(account -> account.getProvider() == provider);
+    }
+
+    public boolean hasProvider(SocialProvider provider) {
+        return socialAccounts.stream().anyMatch(account -> account.getProvider() == provider);
+    }
+
+    /** 이 로그인 방법을 빼면 로그인할 길이 없는지 (비밀번호 없이 소셜 하나만 남음) */
+    public boolean isOnlyLoginMethod(SocialProvider provider) {
+        return !hasPassword() && socialAccounts.size() == 1 && hasProvider(provider);
+    }
+
     public void changePassword(String passwordHash) {
         this.passwordHash = passwordHash;
     }
@@ -103,12 +117,12 @@ public class User extends BaseTimeEntity {
         return socialAccounts.stream().map(UserSocialAccount::getProvider).sorted().toList();
     }
 
-    /** 탈퇴: 개인정보(이메일 · 비밀번호 · 닉네임 · 소셜 연결)를 지우고 상태만 남긴다. 같은 이메일로 다시 가입할 수 있다. */
     /** 프로필 사진을 바꾸거나(위치) 지운다(null) */
     public void changeProfileImage(String key) {
         profileImageKey = key;
     }
 
+    /** 탈퇴: 개인정보(이메일 · 비밀번호 · 닉네임 · 프로필 사진 · 소셜 연결)를 지우고 상태만 남긴다. 같은 이메일로 다시 가입할 수 있다. */
     public void withdraw(Instant now) {
         status = UserStatus.WITHDRAWN;
         withdrawnAt = now;

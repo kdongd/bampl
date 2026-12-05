@@ -58,6 +58,14 @@ export const fetchMe = () => request<Me>('/api/me', { auth: true });
 export const updateNickname = (nickname: string) =>
   request<Me>('/api/me', { ...json({ nickname }), method: 'PATCH', auth: true });
 
+/** 로그인한 채로 소셜 계정 붙이기: 소셜 로그인을 거쳐 받은 일회용 코드를 넘긴다 */
+export const connectSocial = (ticket: string) =>
+  request<Me>('/api/me/social', { ...json({ ticket }), auth: true });
+
+/** 소셜 연결 해제 (하나뿐인 로그인 방법이면 서버가 거절한다) */
+export const disconnectSocial = (provider: SocialProvider) =>
+  request<Me>(`/api/me/social/${provider}`, { method: 'DELETE', auth: true });
+
 export const withdraw = () => request<void>('/api/me', { method: 'DELETE', auth: true });
 
 /** 프로필 사진 올리기: 폰에 있는 JPEG 파일(uri)을 image 칸에 담아 보낸다 */

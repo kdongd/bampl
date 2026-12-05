@@ -12,6 +12,7 @@ import kr.bampl.global.exception.BusinessException;
 import kr.bampl.global.exception.ErrorCode;
 import kr.bampl.global.exception.ErrorResponse.FieldError;
 import kr.bampl.user.entity.SocialProvider;
+import kr.bampl.user.dto.MeResponse;
 import kr.bampl.user.entity.User;
 import kr.bampl.user.repository.UserRepository;
 import kr.bampl.user.service.MeMapper;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 2. callback: 제공자가 돌려보내면 회원 정보를 받아 일회용 코드를 만들고 앱 주소로 보낸다
  * 3. exchange: 앱이 일회용 코드를 토큰으로 바꾼다 — 같은 이메일 회원이 있으면 LINK_REQUIRED
  * 4. link: 그 회원의 비밀번호를 한 번 확인하고 소셜 계정을 연결한다
+ * 로그인한 회원은 1~2를 거친 일회용 코드로 connect(소셜 연결), disconnect로 해제한다.
  */
 @Slf4j
 @Service
@@ -110,6 +112,48 @@ public class SocialLoginService {
         user.linkSocial(profile.provider(), profile.providerUserId());
         store.removeTicket(ticket);
         return login(user);
+    }
+
+    /**
+     * 로그인한 회원에게 소셜 계정을 붙인다 (프로필 관리 > 연결된 계정).
+     * 그 소셜 계정이 다른 회원 것이거나, 같은 제공자가 이미 연결돼 있으면 409.
+     */
+    @Transactional
+    public MeResponse connect(Long userId, String ticket) {
+        SocialProfile profile = profileOf(ticket);
+        User user = activeUser(userId);
+
+        Optional<User> owner = userRepository.findBySocialAccount(profile.provider(), profile.providerUserId());
+        if (owner.isPresent()) {
+            if (!owner.get().getId().equals(userId)) {
+                throw new BusinessException(ErrorCode.SOCIAL_ALREADY_LINKED);
+            }
+            store.removeTicket(ticket);
+            return meMapper.toResponse(user);
+        }
+        if (user.hasProvider(profile.provider())) {
+            throw new BusinessException(ErrorCode.SOCIAL_PROVIDER_CONNECTED);
+        }
+        user.linkSocial(profile.provider(), profile.providerUserId());
+        store.removeTicket(ticket);
+        return meMapper.toResponse(user);
+    }
+
+    /** 소셜 연결 해제. 비밀번호가 없고 이것 하나만 남았으면 로그인할 수 없게 되므로 막는다. */
+    @Transactional
+    public MeResponse disconnect(Long userId, SocialProvider provider) {
+        User user = activeUser(userId);
+        if (user.isOnlyLoginMethod(provider)) {
+            throw new BusinessException(ErrorCode.LAST_LOGIN_METHOD);
+        }
+        user.unlinkSocial(provider);
+        return meMapper.toResponse(user);
+    }
+
+    private User activeUser(Long userId) {
+        return userRepository.findById(userId)
+                .filter(User::isActive)
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED));
     }
 
     private SocialProfile profileOf(String ticket) {
