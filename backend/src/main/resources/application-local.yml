@@ -17,3 +17,7 @@ spring:
     properties:
       hibernate:
         format_sql: true
+bampl:
+  storage:
+    # 예시 매장 사진은 backend/local-files 폴더에 두고 서버가 /files/** 주소로 보여 준다 (Git에 올리지 않는 폴더)
+    local-dir: local-files

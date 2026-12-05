@@ -15,6 +15,10 @@ import kr.bampl.global.exception.BusinessException;
 import kr.bampl.global.exception.ErrorCode;
 import kr.bampl.global.storage.StorageUrls;
 import kr.bampl.neighborhood.repository.NeighborhoodRepository;
+import kr.bampl.review.dto.RatingResponse;
+import kr.bampl.review.entity.Save;
+import kr.bampl.review.repository.SaveRepository;
+import kr.bampl.review.service.ReviewService;
 import kr.bampl.venue.dto.VenueDetailResponse;
 import kr.bampl.venue.dto.VenueListResponse;
 import kr.bampl.venue.dto.VenueSearchCondition;
@@ -46,25 +50,28 @@ public class VenueService {
     private final VenueRepository venueRepository;
     private final VenueClosureRepository venueClosureRepository;
     private final NeighborhoodRepository neighborhoodRepository;
+    private final SaveRepository saveRepository;
+    private final ReviewService reviewService;
     private final StorageUrls storageUrls;
     private final Clock clock;
 
     /**
      * 공개된 매장을 size개씩 보여 준다.
      * 내 위치를 보내면 가까운 순, 아니면 등록 순. 한 개를 더 읽어 보고 남으면 다음 페이지가 있다.
+     * userId는 로그인했을 때만 (내 세이브 표시).
      */
-    public VenueListResponse getVenues(VenueSearchCondition condition, String cursor, int size) {
+    public VenueListResponse getVenues(VenueSearchCondition condition, String cursor, int size, Long userId) {
         validateNeighborhood(condition.neighborhoodId());
         LocalDateTime now = LocalDateTime.now(clock);
         Specification<Venue> spec = toSpecification(condition, now);
 
         return condition.hasLocation()
-                ? getNearestVenues(spec, condition, cursor, size, now)
-                : getVenuesInOrder(spec, cursor, size, now);
+                ? getNearestVenues(spec, condition, cursor, size, now, userId)
+                : getVenuesInOrder(spec, cursor, size, now, userId);
     }
 
     /** 공개된 매장만 보여 준다. 작성 중인 매장은 없는 매장처럼 404. */
-    public VenueDetailResponse getVenue(Long venueId) {
+    public VenueDetailResponse getVenue(Long venueId, Long userId) {
         Venue venue = venueRepository.findByIdAndStatus(venueId, VenueStatus.PUBLISHED)
                 .orElseThrow(() -> new BusinessException(ErrorCode.VENUE_NOT_FOUND));
 
@@ -76,11 +83,20 @@ public class VenueService {
         List<LocalDate> upcoming = closures.stream().filter(date -> !date.isBefore(today)).toList();
 
         Optional<OpenStatus> openStatus = OpenStatus.of(venue.getHours(), Set.copyOf(closures), now);
-        return VenueDetailResponse.of(venue, openStatus, upcoming, storageUrls);
+        RatingResponse rating = reviewService.getRatings(List.of(venueId)).getOrDefault(venueId, RatingResponse.EMPTY);
+        boolean saved = userId != null && !saveRepository.findSavedVenueIds(userId, List.of(venueId)).isEmpty();
+        return VenueDetailResponse.of(venue, openStatus, upcoming, rating, saved, storageUrls);
+    }
+
+    /** 내가 세이브한 매장, 최근에 세이브한 순 */
+    public List<VenueSummaryResponse> getSavedVenues(Long userId) {
+        List<Venue> venues = saveRepository.findMine(userId).stream().map(Save::getVenue).toList();
+        return toSummaries(venues, Map.of(), LocalDateTime.now(clock), userId);
     }
 
     /** 등록 순: 매장 번호를 커서로 쓴다. */
-    private VenueListResponse getVenuesInOrder(Specification<Venue> spec, String cursor, int size, LocalDateTime now) {
+    private VenueListResponse getVenuesInOrder(Specification<Venue> spec, String cursor, int size, LocalDateTime now,
+                                               Long userId) {
         Specification<Venue> paged = cursor == null
                 ? spec
                 : spec.and(VenueSpecifications.idGreaterThan(parseIdCursor(cursor)));
@@ -91,12 +107,12 @@ public class VenueService {
         List<Venue> page = hasNext ? found.subList(0, size) : found;
         String nextCursor = hasNext ? String.valueOf(page.getLast().getId()) : null;
 
-        return new VenueListResponse(toSummaries(page, Map.of(), now), nextCursor);
+        return new VenueListResponse(toSummaries(page, Map.of(), now, userId), nextCursor);
     }
 
     /** 가까운 순: 거리와 매장 번호를 함께 커서로 쓴다. 거리는 DB가 계산한 값을 그대로 쓴다. */
     private VenueListResponse getNearestVenues(Specification<Venue> spec, VenueSearchCondition condition,
-                                               String cursor, int size, LocalDateTime now) {
+                                               String cursor, int size, LocalDateTime now, Long userId) {
         NearestCursor after = cursor == null ? null : parseNearestCursor(cursor);
         List<VenueDistance> found = venueRepository.findNearest(
                 spec, condition.latitude(), condition.longitude(), after, size + 1);
@@ -113,17 +129,24 @@ public class VenueService {
                 .collect(Collectors.toMap(Venue::getId, Function.identity()));
         List<Venue> ordered = page.stream().map(row -> venues.get(row.venueId())).toList();
 
-        return new VenueListResponse(toSummaries(ordered, distances, now), nextCursor);
+        return new VenueListResponse(toSummaries(ordered, distances, now, userId), nextCursor);
     }
 
-    /** 카드마다 영업 상태를 붙인다. 휴무일은 페이지 매장의 어제 · 오늘 것만 한 번에 읽는다. */
-    private List<VenueSummaryResponse> toSummaries(List<Venue> venues, Map<Long, Long> distances, LocalDateTime now) {
+    /**
+     * 카드마다 영업 상태 · 별점 · 내 세이브를 붙인다.
+     * 휴무일은 페이지 매장의 어제 · 오늘 것만, 별점 · 세이브도 페이지 매장 것만 한 번에 읽는다.
+     */
+    private List<VenueSummaryResponse> toSummaries(List<Venue> venues, Map<Long, Long> distances, LocalDateTime now,
+                                                   Long userId) {
         if (venues.isEmpty()) {
             return List.of();
         }
         LocalDate today = now.toLocalDate();
+        List<Long> venueIds = venues.stream().map(Venue::getId).toList();
+        Map<Long, RatingResponse> ratings = reviewService.getRatings(venueIds);
+        Set<Long> saved = userId == null ? Set.of() : saveRepository.findSavedVenueIds(userId, venueIds);
         Map<Long, Set<LocalDate>> closuresByVenue = venueClosureRepository
-                .findAllByVenues(venues.stream().map(Venue::getId).toList(), today.minusDays(1), today).stream()
+                .findAllByVenues(venueIds, today.minusDays(1), today).stream()
                 .collect(Collectors.groupingBy(closure -> closure.getVenue().getId(),
                         Collectors.mapping(VenueClosure::getBusinessDate, Collectors.toCollection(HashSet::new))));
 
@@ -132,6 +155,8 @@ public class VenueService {
                         venue,
                         OpenStatus.of(venue.getHours(), closuresByVenue.getOrDefault(venue.getId(), Set.of()), now),
                         distances.get(venue.getId()),
+                        ratings.getOrDefault(venue.getId(), RatingResponse.EMPTY),
+                        saved.contains(venue.getId()),
                         storageUrls))
                 .toList();
     }

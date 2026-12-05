@@ -1,157 +1,379 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useQuery } from '@tanstack/react-query';
+import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
-import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import {
+  Platform,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/api/client';
-import { getVenue, type VenueDetail } from '@/api/venues';
+import { getVenue, getVenueReviews, type VenueDetail } from '@/api/venues';
 import { BackHeader } from '@/components/Headers';
-import { RefreshableScroll } from '@/components/RefreshableScroll';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
+import { MenuRow } from '@/components/venue/detail/MenuRow';
+import { PhotoGallery } from '@/components/venue/detail/PhotoGallery';
+import { PhotoViewer } from '@/components/venue/detail/PhotoViewer';
+import { ReviewSummary } from '@/components/venue/detail/ReviewSummary';
+import { TodayHours } from '@/components/venue/detail/TodayHours';
 import { VenuePhoto } from '@/components/venue/VenuePhoto';
-import { closedDateText, hourNoteText, hourText, openStatusText, priceAmountText, venueMetaText } from '@/format/venue';
+import { ratingText } from '@/format/venue';
+import { useVenueSave } from '@/hooks/useVenueSave';
+import { useAuth } from '@/state/Auth';
 import { colors, screenPadding, typography } from '@/theme';
 
-/** 매장 상세: 사진 · 영업 상태 · 상단 버튼 · 가격 · 영업시간 · 앞으로 2주 휴무 */
+const TABS = [
+  { key: 'home', title: '홈' },
+  { key: 'menu', title: '메뉴' },
+  { key: 'photos', title: '사진' },
+  { key: 'reviews', title: '리뷰' },
+] as const;
+
+type TabKey = (typeof TABS)[number]['key'];
+
+/** 홈 탭에 보여 줄 대표 메뉴 수. 나머지는 메뉴 탭에서 */
+const MAIN_MENU_COUNT = 3;
+
+/** 소개가 이보다 길면 3줄만 보여 주고 더보기 */
+const LONG_INTRO = 80;
+
+/** 위에 붙는 머리(뒤로 · 이름) 높이. 탭은 그 아래에 붙는다 */
+const BAR_HEIGHT = 48;
+const TAB_HEIGHT = 44;
+
+/** 매장 상세: 꽉 찬 사진 · 이름과 영업시간 · 바로가기 버튼 · 홈 / 메뉴 / 사진 / 리뷰 탭 */
 export default function VenueDetailScreen() {
   const { venueId } = useLocalSearchParams<{ venueId: string }>();
   const id = Number(venueId);
-  const venue = useQuery({ queryKey: ['venues', 'detail', id], queryFn: () => getVenue(id), enabled: Number.isInteger(id) });
+  const { signedIn } = useAuth();
+  // 로그인 상태가 바뀌면 내 세이브 여부가 달라지므로 다시 받는다
+  const venue = useQuery({
+    queryKey: ['venues', 'detail', id, signedIn],
+    queryFn: () => getVenue(id),
+    enabled: Number.isInteger(id),
+  });
 
   const notFound = !Number.isInteger(id) || (venue.error instanceof ApiError && venue.error.status === 404);
 
+  if (venue.data) return <Detail venue={venue.data} />;
   return (
     <View style={styles.screen}>
-      <BackHeader title={venue.data?.name ?? '매장'} />
+      <BackHeader title="매장" />
       {notFound ? (
         <EmptyView message="지금은 볼 수 없는 매장이에요." />
-      ) : venue.isPending ? (
-        <LoadingView />
       ) : venue.isError ? (
         <ErrorView message="매장 정보를 불러오지 못했어요." onRetry={() => venue.refetch()} />
       ) : (
-        <RefreshableScroll
-          refreshing={venue.isRefetching}
-          onRefresh={() => venue.refetch()}
-          contentContainerStyle={styles.content}>
-          <Detail venue={venue.data} />
-        </RefreshableScroll>
+        <LoadingView />
       )}
     </View>
   );
 }
 
 function Detail({ venue }: { venue: VenueDetail }) {
-  const status = openStatusText(venue.openStatus);
-  const isOpen = venue.openStatus?.status === 'OPEN';
-  const isClub = venue.category === 'CLUB';
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [tab, setTab] = useState<TabKey>('home');
+  const [tabsY, setTabsY] = useState(0);
+  const [stuck, setStuck] = useState(false);
+  const [viewer, setViewer] = useState<number | null>(null);
+  const { notice, show } = useNotice();
+  const { saved, toggleSave } = useVenueSave(venue);
+  const reviews = useQuery({ queryKey: ['venues', 'reviews', venue.id], queryFn: () => getVenueReviews(venue.id) });
+
+  const photoHeight = Math.round(Math.min(width, 600) * 0.8);
+  /** 탭이 위 머리 바로 아래에 닿는 스크롤 위치 */
+  const stickAt = tabsY - insets.top - BAR_HEIGHT;
+
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = tabsY > 0 && event.nativeEvent.contentOffset.y >= stickAt;
+    if (next !== stuck) setStuck(next);
+  };
+
+  // 탭을 바꾸면 내용 첫머리가 보이게 올린다 (이미 탭이 위에 붙어 있을 때만)
+  const changeTab = (key: TabKey) => {
+    setTab(key);
+    if (stuck) scroll.current?.scrollTo({ y: stickAt, animated: false });
+  };
+
+  const copyAddress = async () => {
+    await Clipboard.setStringAsync(venue.address);
+    show('주소를 복사했어요.');
+  };
+
+  const share = async () => {
+    const message = await shareVenue(venue);
+    if (message) show(message);
+  };
+
+  const actions: ActionItem[] = [
+    { key: 'directions', icon: 'navigation', label: '길찾기', onPress: () => openDirections(venue) },
+    ...(venue.phone
+      ? [{ key: 'call', icon: 'phone', label: '전화', onPress: () => void Linking.openURL(`tel:${venue.phone}`) } as const]
+      : []),
+    ...(venue.bookingUrl
+      ? [
+          {
+            key: 'booking',
+            icon: venue.category === 'CLUB' ? 'credit-card' : 'calendar',
+            label: venue.category === 'CLUB' ? '예매' : '예약',
+            onPress: () => void Linking.openURL(venue.bookingUrl!),
+          } as const,
+        ]
+      : []),
+    ...(venue.contactUrl
+      ? [{ key: 'contact', icon: 'message-circle', label: '문의', onPress: () => void Linking.openURL(venue.contactUrl!) } as const]
+      : []),
+    { key: 'save', icon: 'bookmark', label: saved ? '저장됨' : '저장', active: saved, onPress: toggleSave },
+    { key: 'share', icon: 'share', label: '공유', onPress: () => void share() },
+  ];
+
+  const tabBar = <TabBar tab={tab} onChange={changeTab} />;
 
   return (
-    <>
-      <PhotoPager urls={venue.photoUrls} />
+    <View style={styles.screen}>
+      <StatusBar style={stuck ? 'dark' : 'light'} />
+      <ScrollView ref={scroll} scrollEventThrottle={16} onScroll={onScroll} contentContainerStyle={styles.content}>
+        <PhotoGallery
+          urls={venue.photoUrls}
+          width={width}
+          height={photoHeight}
+          onOpen={setViewer}
+          overlay={
+            <View style={[styles.photoButtons, { paddingTop: insets.top + 8 }]}>
+              <RoundButton icon="chevron-left" label="뒤로 가기" onPress={goBack} />
+              <View style={styles.photoButtonsRight}>
+                <RoundButton icon="bookmark" label={saved ? '세이브 취소' : '세이브'} active={saved} onPress={toggleSave} />
+                <RoundButton icon="share" label="공유" onPress={() => void share()} />
+              </View>
+            </View>
+          }
+        />
 
-      <View style={styles.pad}>
-        <Text style={styles.meta}>{venueMetaText(venue)}</Text>
-        <Text style={styles.name}>{venue.name}</Text>
-        {status && <Text style={[styles.status, isOpen && styles.open]}>{status}</Text>}
-        <Text style={styles.address}>{venue.address}</Text>
-        {venue.moods.length > 0 && <Text style={styles.moods}>{venue.moods.join('  ·  ')}</Text>}
+        <View style={styles.info}>
+          <Text style={styles.meta}>
+            {venue.neighborhood.name} · {venue.categoryLabel}
+          </Text>
+          <Text accessibilityRole="header" style={styles.name}>
+            {venue.name}
+          </Text>
+          {ratingText(venue.rating) && (
+            <Touchable label="리뷰 보기" onPress={() => changeTab('reviews')} style={styles.ratingRow}>
+              <Feather name="star" size={14} color={colors.ink} />
+              <Text style={styles.rating}>{ratingText(venue.rating)}</Text>
+            </Touchable>
+          )}
 
-        <View style={styles.actions}>
-          <Action icon="navigation" label="길찾기" onPress={() => openDirections(venue)} />
-          {venue.bookingUrl && (
-            <Action
-              icon={isClub ? 'credit-card' : 'calendar'}
-              label={isClub ? '입장권 예매' : '좌석 예약'}
-              onPress={() => void Linking.openURL(venue.bookingUrl!)}
-            />
-          )}
-          {venue.contactUrl && (
-            <Action icon="message-circle" label="카톡으로 문의" onPress={() => void Linking.openURL(venue.contactUrl!)} />
-          )}
+          <View style={styles.addressRow}>
+            <Feather name="map-pin" size={15} color={colors.muted} />
+            <Text style={styles.address}>{venue.address}</Text>
+            <Touchable label="주소 복사" onPress={() => void copyAddress()} style={styles.copy}>
+              <Feather name="copy" size={15} color={colors.muted} />
+            </Touchable>
+          </View>
+          <TodayHours venue={venue} />
+
+          <View style={styles.actions}>
+            {actions.map(({ key, ...action }) => (
+              <Action key={key} {...action} />
+            ))}
+          </View>
         </View>
 
-        <Text accessibilityRole="header" style={styles.section}>
-          가격
-        </Text>
-        {venue.prices.length ? (
-          venue.prices.map((price, index) => (
-            <View key={index} style={styles.line}>
-              <Text style={typography.body}>
-                {price.item} {price.unit}
-              </Text>
-              <Text style={typography.body}>{priceAmountText(price)}</Text>
-            </View>
-          ))
-        ) : (
-          <Text style={styles.none}>가격 미등록</Text>
-        )}
+        <View style={styles.band} />
+        <View onLayout={(event) => setTabsY(event.nativeEvent.layout.y)}>{tabBar}</View>
 
-        <Text accessibilityRole="header" style={styles.section}>
-          영업시간
-        </Text>
-        {venue.hours.length ? (
-          venue.hours.map((hour, index) => (
-            <View key={index} style={styles.hour}>
-              <Text style={typography.body}>{hourText(hour)}</Text>
-              {hourNoteText(hour) && <Text style={styles.meta}>{hourNoteText(hour)}</Text>}
-            </View>
-          ))
-        ) : (
-          <Text style={styles.none}>영업시간 미등록</Text>
-        )}
+        {/* 내용이 짧아도 탭이 위에 붙을 만큼은 내려가게 한 화면 높이를 둔다 */}
+        <View style={[styles.tabContent, { minHeight: height - insets.top - BAR_HEIGHT - TAB_HEIGHT }]}>
+          {tab === 'home' && (
+            <HomeTab venue={venue} onShowMenu={() => changeTab('menu')} onShowReviews={() => changeTab('reviews')} reviews={reviews.data} />
+          )}
+          {tab === 'menu' &&
+            (venue.prices.length ? (
+              venue.prices.map((price, index) => <MenuRow key={index} price={price} />)
+            ) : (
+              <Text style={styles.none}>아직 등록된 메뉴가 없어요.</Text>
+            ))}
+          {tab === 'photos' && <PhotoGrid urls={venue.photoUrls} onOpen={setViewer} />}
+          {tab === 'reviews' &&
+            (reviews.data ? (
+              <ReviewSummary reviews={reviews.data} />
+            ) : reviews.isError ? (
+              <ErrorView message="리뷰를 불러오지 못했어요." onRetry={() => reviews.refetch()} />
+            ) : (
+              <LoadingView />
+            ))}
+        </View>
+      </ScrollView>
 
-        {venue.closedDates.length > 0 && (
-          <>
-            <Text accessibilityRole="header" style={styles.section}>
-              앞으로 2주 휴무
+      {stuck && (
+        <View style={[styles.stuck, { paddingTop: insets.top }]}>
+          <View style={styles.stuckBar}>
+            <Touchable label="뒤로 가기" onPress={goBack} style={styles.stuckButton}>
+              <Feather name="chevron-left" size={25} color={colors.ink} />
+            </Touchable>
+            <Text numberOfLines={1} style={styles.stuckTitle}>
+              {venue.name}
             </Text>
-            <Text style={typography.body}>{venue.closedDates.map(closedDateText).join(', ')}</Text>
-          </>
-        )}
-      </View>
-    </>
+            <Touchable label={saved ? '세이브 취소' : '세이브'} onPress={toggleSave} style={styles.stuckButton}>
+              <View style={[styles.stuckSave, saved && styles.actionCircleActive]}>
+                <Feather name="bookmark" size={17} color={saved ? colors.onAccent : colors.icon} />
+              </View>
+            </Touchable>
+          </View>
+          {tabBar}
+        </View>
+      )}
+
+      {notice && (
+        <View pointerEvents="none" style={[styles.toast, { bottom: insets.bottom + 24 }]}>
+          <Text style={styles.toastText}>{notice}</Text>
+        </View>
+      )}
+
+      <PhotoViewer urls={venue.photoUrls} start={viewer} onClose={() => setViewer(null)} />
+    </View>
   );
 }
 
-/** 사진 넘기기. 사진이 없으면 회색 칸 하나. */
-function PhotoPager({ urls }: { urls: string[] }) {
-  const { width } = useWindowDimensions();
-  const height = Math.round(width * 0.62);
-  const [page, setPage] = useState(0);
+function HomeTab({
+  venue,
+  reviews,
+  onShowMenu,
+  onShowReviews,
+}: {
+  venue: VenueDetail;
+  reviews: Awaited<ReturnType<typeof getVenueReviews>> | undefined;
+  onShowMenu: () => void;
+  onShowReviews: () => void;
+}) {
+  const [introOpen, setIntroOpen] = useState(false);
+  const longIntro = (venue.description?.length ?? 0) > LONG_INTRO;
+  const features = reviews?.tags.filter((tag) => tag.feature) ?? [];
 
-  if (urls.length === 0) return <VenuePhoto uri={null} iconSize={34} style={{ width, height }} />;
+  if (!venue.description && venue.prices.length === 0 && features.length === 0) {
+    return <Text style={styles.none}>아직 등록된 소개가 없어요.</Text>;
+  }
 
   return (
-    <View>
-      <ScrollView
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        scrollEventThrottle={16}
-        onScroll={(event) => setPage(Math.round(event.nativeEvent.contentOffset.x / width))}>
-        {urls.map((url) => (
-          <VenuePhoto key={url} uri={url} style={{ width, height }} />
-        ))}
-      </ScrollView>
-      {urls.length > 1 && (
-        <View style={styles.pageBadge}>
-          <Text style={styles.pageText}>
-            {page + 1} / {urls.length}
+    <View style={styles.home}>
+      {venue.description && (
+        <View>
+          <Text accessibilityRole="header" style={styles.section}>
+            매장 소개
           </Text>
+          <Text numberOfLines={longIntro && !introOpen ? 3 : undefined} style={styles.intro}>
+            {venue.description}
+          </Text>
+          {longIntro && (
+            <Touchable label={introOpen ? '소개 접기' : '소개 더보기'} onPress={() => setIntroOpen((v) => !v)} style={styles.more}>
+              <Text style={styles.moreText}>{introOpen ? '접기' : '더보기'}</Text>
+            </Touchable>
+          )}
+        </View>
+      )}
+
+      {venue.prices.length > 0 && (
+        <View>
+          <SectionHead title="대표 메뉴" onMore={venue.prices.length > MAIN_MENU_COUNT ? onShowMenu : undefined} />
+          {venue.prices.slice(0, MAIN_MENU_COUNT).map((price, index) => (
+            <MenuRow key={index} price={price} />
+          ))}
+        </View>
+      )}
+
+      {features.length > 0 && (
+        <View>
+          <SectionHead title="이런 점이 좋았어요" onMore={onShowReviews} />
+          <View style={styles.features}>
+            {features.map((tag) => (
+              <View key={tag.value} style={styles.feature}>
+                <Text style={styles.featureText}>{tag.label}</Text>
+              </View>
+            ))}
+          </View>
         </View>
       )}
     </View>
   );
 }
 
-function Action({ icon, label, onPress }: { icon: keyof typeof Feather.glyphMap; label: string; onPress: () => void }) {
+function SectionHead({ title, onMore }: { title: string; onMore?: () => void }) {
   return (
-    <Touchable label={label} role="link" onPress={onPress} style={styles.action}>
-      <Feather name={icon} size={18} color={colors.ink} />
+    <View style={styles.sectionHead}>
+      <Text accessibilityRole="header" style={styles.section}>
+        {title}
+      </Text>
+      {onMore && (
+        <Touchable label={`${title} 전체보기`} onPress={onMore} style={styles.more}>
+          <Text style={styles.moreText}>전체보기</Text>
+        </Touchable>
+      )}
+    </View>
+  );
+}
+
+/** 사진 탭: 세 줄 바둑판. 누르면 크게 보기 */
+function PhotoGrid({ urls, onOpen }: { urls: string[]; onOpen: (index: number) => void }) {
+  const { width } = useWindowDimensions();
+  if (urls.length === 0) return <Text style={styles.none}>아직 등록된 사진이 없어요.</Text>;
+  const size = Math.floor((Math.min(width, 600) - screenPadding * 2 - 4) / 3);
+  return (
+    <View style={styles.grid}>
+      {urls.map((url, index) => (
+        <Touchable key={`${index}-${url}`} label={`사진 ${index + 1} 크게 보기`} onPress={() => onOpen(index)}>
+          <VenuePhoto uri={url} style={{ width: size, height: size }} />
+        </Touchable>
+      ))}
+    </View>
+  );
+}
+
+/** 홈 화면 추천 · 랭킹 탭과 같은 모양의 탭 */
+function TabBar({ tab, onChange }: { tab: TabKey; onChange: (key: TabKey) => void }) {
+  return (
+    <View accessibilityRole="tablist" style={styles.tabs}>
+      {TABS.map((item) => {
+        const selected = item.key === tab;
+        return (
+          <Touchable key={item.key} label={item.title} role="tab" selected={selected} onPress={() => onChange(item.key)} style={styles.tab}>
+            <Text style={[typography.tabLabel, { color: selected ? colors.ink : colors.muted }]}>{item.title}</Text>
+            {selected && <View style={styles.indicator} />}
+          </Touchable>
+        );
+      })}
+    </View>
+  );
+}
+
+type ActionItem = {
+  key: string;
+  icon: keyof typeof Feather.glyphMap;
+  label: string;
+  active?: boolean;
+  onPress: () => void;
+};
+
+/** 바로가기 버튼: 작은 회색 동그라미 + 아래 글자 */
+function Action({ icon, label, active, onPress }: Omit<ActionItem, 'key'>) {
+  return (
+    <Touchable label={label} onPress={onPress} style={styles.action}>
+      <View style={[styles.actionCircle, active && styles.actionCircleActive]}>
+        <Feather name={icon} size={18} color={active ? colors.onAccent : colors.ink} />
+      </View>
       <Text numberOfLines={1} style={styles.actionText}>
         {label}
       </Text>
@@ -159,46 +381,144 @@ function Action({ icon, label, onPress }: { icon: keyof typeof Feather.glyphMap;
   );
 }
 
-/** 네이버 지도에서 매장 위치를 연다. 위치가 없으면 주소로 검색한다. */
+/** 사진 위 흰 동그라미 버튼 */
+function RoundButton({
+  icon,
+  label,
+  active,
+  onPress,
+}: {
+  icon: keyof typeof Feather.glyphMap;
+  label: string;
+  active?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Touchable label={label} onPress={onPress} style={[styles.round, active && styles.roundActive]}>
+      <Feather name={icon} size={icon === 'chevron-left' ? 24 : 18} color={active ? colors.onAccent : colors.ink} />
+    </Touchable>
+  );
+}
+
+/** 화면 아래 잠깐 뜨는 한 줄 알림 */
+function useNotice() {
+  const [notice, setNotice] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  const show = (message: string) => {
+    if (timer.current) clearTimeout(timer.current);
+    setNotice(message);
+    timer.current = setTimeout(() => setNotice(null), 2000);
+  };
+  return { notice, show };
+}
+
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
+/** 네이버 지도에서 매장 위치를 연다 */
 function openDirections(venue: VenueDetail) {
   const query = encodeURIComponent(`${venue.name} ${venue.address}`);
   void Linking.openURL(`https://map.naver.com/p/search/${query}`);
 }
 
+/** 공유: 앱은 공유 창, 웹은 브라우저 공유 기능이 있으면 그것을, 없으면 링크 복사. 보여 줄 알림을 돌려준다 */
+async function shareVenue(venue: VenueDetail): Promise<string | null> {
+  const url = Linking.createURL(`/venues/${venue.id}`);
+  if (Platform.OS !== 'web') {
+    await Share.share({ message: `${venue.name} · ${venue.neighborhood.name}\n${url}` });
+    return null;
+  }
+  if (typeof navigator !== 'undefined' && navigator.share) {
+    try {
+      await navigator.share({ title: venue.name, url });
+    } catch {
+      // 공유 창을 닫은 경우
+    }
+    return null;
+  }
+  await Clipboard.setStringAsync(url);
+  return '링크를 복사했어요.';
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingBottom: 40 },
-  pad: { paddingHorizontal: screenPadding, paddingTop: 16 },
-  meta: { fontSize: 13, color: colors.muted },
-  name: { marginTop: 4, fontSize: 24, fontWeight: '800', letterSpacing: -0.7, color: colors.ink },
-  status: { marginTop: 8, fontSize: 15, color: colors.muted },
-  open: { color: colors.ink, fontWeight: '700' },
-  address: { marginTop: 4, fontSize: 14, color: colors.muted },
-  moods: { marginTop: 8, fontSize: 14, color: colors.ink },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 16 },
-  action: {
-    flex: 1,
-    minHeight: 60,
+  content: { paddingBottom: 48 },
+  photoButtons: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 },
+  photoButtonsRight: { flexDirection: 'row', gap: 8 },
+  round: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 4,
-    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
+  },
+  roundActive: { backgroundColor: colors.ink },
+  info: { paddingHorizontal: screenPadding, paddingTop: 18 },
+  meta: { fontSize: 14, color: colors.muted },
+  name: { marginTop: 4, fontSize: 28, fontWeight: '800', letterSpacing: -0.8, color: colors.ink },
+  ratingRow: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
+  rating: { fontSize: 14, fontWeight: '600', color: colors.ink },
+  addressRow: { marginTop: 12, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  address: { flexShrink: 1, fontSize: 14, color: colors.ink },
+  copy: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 16, marginBottom: 18 },
+  action: { minWidth: 52, alignItems: 'center', gap: 6 },
+  actionCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.panel,
   },
-  actionText: { fontSize: 13, fontWeight: '600', color: colors.ink },
-  section: { marginTop: 24, marginBottom: 6, fontSize: 19, fontWeight: '700', color: colors.ink },
-  line: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  hour: { marginBottom: 4 },
-  none: { fontSize: 14, color: colors.muted },
-  pageBadge: {
-    position: 'absolute',
-    right: 12,
-    bottom: 12,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 11,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  actionCircleActive: { backgroundColor: colors.ink },
+  actionText: { fontSize: 12, color: colors.ink },
+  band: { height: 8, backgroundColor: colors.panel },
+  tabs: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: screenPadding,
+    backgroundColor: colors.background,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
   },
-  pageText: { fontSize: 12, fontWeight: '600', color: '#FFFFFF' },
+  tab: { minHeight: TAB_HEIGHT, justifyContent: 'center', paddingHorizontal: 4 },
+  indicator: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: colors.ink },
+  tabContent: { paddingHorizontal: screenPadding, paddingTop: 16 },
+  none: { paddingVertical: 24, fontSize: 14, color: colors.muted, textAlign: 'center' },
+  home: { gap: 28 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  section: { marginBottom: 8, fontSize: 18, fontWeight: '700', color: colors.ink },
+  intro: { fontSize: 15, lineHeight: 23, color: colors.ink },
+  more: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+  moreText: { fontSize: 14, color: colors.muted },
+  features: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  feature: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, backgroundColor: colors.panel },
+  featureText: { fontSize: 14, color: colors.ink },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
+  stuck: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: colors.background },
+  stuckBar: { height: BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 },
+  stuckButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  stuckTitle: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.ink, textAlign: 'center' },
+  stuckSave: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  toast: {
+    position: 'absolute',
+    alignSelf: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    backgroundColor: 'rgba(28, 28, 28, 0.9)',
+  },
+  toastText: { fontSize: 14, color: '#FFFFFF' },
 });

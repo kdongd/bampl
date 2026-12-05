@@ -62,6 +62,14 @@ public class Venue extends BaseTimeEntity {
     @Column(length = 500)
     private String contactUrl;
 
+    /** 매장 소개 (상세 화면). 없으면 null */
+    @Column(length = 1000)
+    private String description;
+
+    /** 전화번호 (상세 화면의 전화 버튼). 없으면 null */
+    @Column(length = 20)
+    private String phone;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private VenueStatus status;
@@ -102,6 +110,11 @@ public class Venue extends BaseTimeEntity {
     public void changeLinks(String bookingUrl, String contactUrl) {
         this.bookingUrl = bookingUrl;
         this.contactUrl = contactUrl;
+    }
+
+    public void changeIntro(String description, String phone) {
+        this.description = description;
+        this.phone = phone;
     }
 
     public void addMood(String mood) {

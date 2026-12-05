@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import kr.bampl.global.storage.StorageUrls;
 import kr.bampl.neighborhood.dto.NeighborhoodResponse;
+import kr.bampl.review.dto.RatingResponse;
 import kr.bampl.venue.entity.OpenStatus;
 import kr.bampl.venue.entity.Venue;
 import kr.bampl.venue.entity.VenueCategory;
@@ -15,6 +16,8 @@ import kr.bampl.venue.entity.VenuePhoto;
  * @param thumbnailUrl   대표 사진 (사진이 없으면 null)
  * @param openStatus     지금 영업 상태 (영업시간 미등록이면 null)
  * @param distanceMeters 내 위치에서 거리 (내 위치를 보냈을 때만)
+ * @param rating         별점 · 리뷰 수
+ * @param saved          내가 세이브했는지 (로그인하지 않았으면 false)
  */
 public record VenueSummaryResponse(
         Long id,
@@ -28,11 +31,13 @@ public record VenueSummaryResponse(
         List<PriceResponse> prices,
         String thumbnailUrl,
         OpenStatusResponse openStatus,
-        Long distanceMeters
+        Long distanceMeters,
+        RatingResponse rating,
+        boolean saved
 ) {
 
     public static VenueSummaryResponse of(Venue venue, Optional<OpenStatus> openStatus, Long distanceMeters,
-                                          StorageUrls storageUrls) {
+                                          RatingResponse rating, boolean saved, StorageUrls storageUrls) {
         return new VenueSummaryResponse(
                 venue.getId(),
                 venue.getName(),
@@ -42,9 +47,11 @@ public record VenueSummaryResponse(
                 venue.getLatitude(),
                 venue.getLongitude(),
                 List.copyOf(venue.getMoods()),
-                venue.getPrices().stream().map(PriceResponse::from).toList(),
+                venue.getPrices().stream().map(price -> PriceResponse.from(price, storageUrls)).toList(),
                 venue.getThumbnail().map(VenuePhoto::getStorageKey).map(storageUrls::toUrl).orElse(null),
                 openStatus.map(OpenStatusResponse::from).orElse(null),
-                distanceMeters);
+                distanceMeters,
+                rating,
+                saved);
     }
 }
