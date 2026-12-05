@@ -27,7 +27,7 @@ class PartnerPolicy {
             clauses = List.of(json.readValue(in, Clause[].class)).stream()
                     .map(c -> new Clause(c.title(), c.text().replace("{operator}", name))).toList();
         }
-        String signature = "입력한 성명으로 이 동의서에 전자서명하고 제출합니다.";
+        String signature = "아래 버튼을 누르면 입력한 성명으로 전자서명합니다. 문자 앱에서 전송을 눌러 신청해 주세요.";
         String version = Hashes.sha256(json.writeValueAsString(clauses) + signature);
         policy = new Policy(version, operator, clauses, signature, open);
     }

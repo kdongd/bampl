@@ -27,7 +27,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-@SpringBootTest(properties={"bampl.partner.open=true","bampl.partner.operator=가상 운영자"})
+@SpringBootTest(properties={"bampl.partner.open=true","bampl.partner.sms-number=01000000000","bampl.partner.operator=가상 운영자"})
 @ActiveProfiles("test")
 @Import(TestcontainersConfig.class)
 @AutoConfigureMockMvc

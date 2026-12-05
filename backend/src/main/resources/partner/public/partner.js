@@ -53,7 +53,7 @@ function copyArea(id,token){
     finally{$('download').disabled=false;}
   };
 }
-function completed(attempt){
+function showSignedForm(attempt, openComposer=false){
   $('consent').hidden=true;$('done').hidden=false;$('receivedVenue').textContent=attempt.receipt.venue;
   $('receiptId').textContent=attempt.receipt.id;$('receivedAt').textContent=seoul(attempt.receipt.signedAt);
   const receipt=attempt.receipt;
@@ -69,6 +69,7 @@ function completed(attempt){
       catch{$('smsStatus').textContent='위 문구를 길게 눌러 복사해 주세요.';}
     };
     $('smsApproval').hidden=false;
+    if(openComposer)window.location.assign($('sendSms').href);
   }
   copyArea(attempt.receipt.id,attempt.copySecret);window.scrollTo(0,0);
 }
@@ -81,12 +82,12 @@ async function form(){
   }
   let attempt=readAttempt();
   if(attempt?.copy){copyArea(...attempt.copy);return;}
-  if(attempt?.receipt){completed(attempt);return;}
+  if(attempt?.receipt){showSignedForm(attempt);return;}
   if(attempt?.sent){
     try{
       const r=await fetch('/api/partner/recovery',{method:'POST',cache:'no-store',
         headers:{'X-Request-Key':attempt.key,'X-Copy-Token':attempt.copySecret}});
-      if(r.ok){attempt.receipt=await r.json();saveAttempt(attempt);completed(attempt);return;}
+      if(r.ok){attempt.receipt=await r.json();saveAttempt(attempt);showSignedForm(attempt);return;}
     }catch{/* A retry uses the same request key. */}
   }
   $('consent').hidden=false;
@@ -130,13 +131,13 @@ async function form(){
     $('place').focus();sync();
   };
   $('entry').onsubmit=async ev=>{
-    ev.preventDefault();if($('submit').disabled)return;busy=true;sync();$('status').textContent='접수 중입니다.';
+    ev.preventDefault();if($('submit').disabled)return;busy=true;sync();$('status').textContent='서명 내용을 저장하고 문자 앱을 여는 중입니다.';
     try{const body={venue:$('venue').value,signer:$('signer').value,mapUrl:usingAddress?'':$('place').value,address:usingAddress?$('place').value:'',
       version:policy.version,content:checks[0].checked,authority:checks[1].checked,privacy:checks[2].checked,key:attempt.key,copySecret:attempt.copySecret};
       attempt.sent=true;saveAttempt(attempt);
       const r=await fetch('/api/partner/receipts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
       if(!r.ok){if(r.status===409){checks.forEach(c=>c.checked=false);$('reloadPolicy').hidden=false;}throw Error(await failure(r));}
-      attempt.receipt=await r.json();saveAttempt(attempt);completed(attempt);
+      attempt.receipt=await r.json();saveAttempt(attempt);showSignedForm(attempt,true);
     }catch(e){$('status').textContent=e.message+' 입력 내용을 확인하고 다시 시도해 주세요.';}
     finally{busy=false;sync();}
   };await load();

@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const labels={PENDING:'확인 대기',HOLD:'보류',VERIFIED:'권한 확인 완료',REGISTERED:'등록 완료',REJECTED:'반려',WITHDRAWN:'철회',EXPIRED:'미확인 만료'};
+const labels={PENDING:'승인 문자 확인 대기',HOLD:'보류',VERIFIED:'권한 확인 완료',REGISTERED:'등록 완료',REJECTED:'반려',WITHDRAWN:'철회',EXPIRED:'미확인 만료'};
 const verbs={NOTE:'메모 저장',HOLD:'보류',VERIFY:'승인 확인 완료',REGISTER:'매장 공개',REJECT:'반려·종결',WITHDRAW:'철회·비공개',KEEP:'근거와 만료일 저장',RELEASE:'예외 보존 해제',COPY:'사본 링크 재발급',SUBMITTED:'동의 접수'};
 const t=iso=>new Date(iso).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
 const day=iso=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(iso));

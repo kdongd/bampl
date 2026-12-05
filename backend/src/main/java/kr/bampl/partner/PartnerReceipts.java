@@ -29,7 +29,7 @@ class PartnerReceipts {
     private final PartnerRenderer renderer;
     PartnerReceipts(JdbcTemplate db, ObjectMapper json, Clock clock, PartnerPolicy terms, PartnerRenderer renderer,
                     @org.springframework.beans.factory.annotation.Value("${bampl.partner.sms-number:}") String smsNumber) {
-        if(!smsNumber.isEmpty() && !smsNumber.matches("010[0-9]{8}")) throw new IllegalArgumentException("운영자 문자 수신번호 형식을 확인하세요.");
+        if((terms.current().open() || !smsNumber.isEmpty()) && !smsNumber.matches("010[0-9]{8}")) throw new IllegalArgumentException("운영자 문자 수신번호 형식을 확인하세요.");
         this.smsNumber=smsNumber;
         this.db=db; this.json=json; this.clock=clock; this.terms=terms; this.renderer=renderer;
     }
