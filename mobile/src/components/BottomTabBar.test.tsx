@@ -3,6 +3,26 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 
 import { BottomTabBar } from './BottomTabBar';
 
+// 테스트에는 기기 쪽 애니메이션 · 제스처가 없으니 움직임은 빼고 탭 동작만 본다
+jest.mock('react-native-reanimated', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    __esModule: true,
+    default: { View },
+    useSharedValue: <T,>(value: T) => ({ get: () => value, set: () => {} }),
+    useAnimatedStyle: () => ({}),
+    interpolate: () => 1,
+    withSpring: <T,>(value: T) => value,
+    withTiming: <T,>(value: T) => value,
+    withSequence: <T,>(...values: T[]) => values[values.length - 1],
+  };
+});
+jest.mock('react-native-worklets', () => ({ scheduleOnRN: () => {} }));
+jest.mock('react-native-gesture-handler', () => ({
+  GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+  usePanGesture: () => ({}),
+}));
+
 const ROUTES = ['index', 'map', 'events', 'saved', 'my', 'notifications'].map((name) => ({ key: `${name}-key`, name }));
 
 async function renderBar(index = 0) {

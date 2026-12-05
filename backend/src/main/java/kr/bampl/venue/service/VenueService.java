@@ -235,7 +235,7 @@ public class VenueService {
             specs.add(VenueSpecifications.hasMood(condition.mood()));
         }
         if (StringUtils.hasText(condition.keyword())) {
-            specs.add(VenueSpecifications.nameContains(condition.keyword().strip()));
+            specs.add(VenueSpecifications.keywordMatches(condition.keyword().strip()));
         }
         if (StringUtils.hasText(condition.priceUnit()) || condition.budget() != null) {
             String priceUnit = StringUtils.hasText(condition.priceUnit()) ? condition.priceUnit() : null;

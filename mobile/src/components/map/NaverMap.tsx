@@ -6,6 +6,7 @@ import {
   LABEL_ZOOM,
   MY_LOCATION_ANCHOR,
   MY_LOCATION_HTML,
+  MY_LOCATION_SIZE,
   naverMapScriptUrl,
   PIN_CSS,
   pinHtml,
@@ -39,15 +40,18 @@ function mapPage(clientId: string): string {
 <body>
 <div id="map"></div>
 <script>
-  var map, markers = [], me = null, viewKey = null, pannedTo = null, heading = null;
-  // 내 위치 점의 빛을 폰 방향으로 돌린다. 점을 다시 그린 뒤에도 마지막 방향을 다시 적용한다.
+  var map, markers = [], me = null, viewKey = null, pannedTo = null, rotation = null;
+  // 내 위치 점의 빛을 폰 방향으로 돌린다. 359° → 1° 는 한 바퀴 돌지 않고 가까운 쪽으로 2°만 돈다 (pin.ts nextRotation과 같은 계산)
   var applyHeading = function () {
     var beam = document.querySelector('.bp-me-beam');
-    if (!beam || heading === null) return;
+    if (!beam || rotation === null) return;
     beam.style.display = 'block';
-    beam.style.transform = 'rotate(' + heading + 'deg)';
+    beam.style.transform = 'rotate(' + rotation + 'deg)';
   };
-  window.setHeading = function (value) { heading = value; applyHeading(); };
+  window.setHeading = function (value) {
+    rotation = rotation === null ? value : rotation + ((((value - rotation) % 360) + 540) % 360) - 180;
+    applyHeading();
+  };
   window.update = function (state) {
     if (!window.naver) return;
     var maps = naver.maps;
@@ -78,12 +82,18 @@ function mapPage(clientId: string): string {
       return marker;
     });
 
-    if (me) me.setMap(null);
-    me = state.me
-      ? new maps.Marker({ map: map, position: latLng(state.me), zIndex: 50,
-          icon: { content: '${MY_LOCATION_HTML}', anchor: new maps.Point(${MY_LOCATION_ANCHOR}, ${MY_LOCATION_ANCHOR}) } })
-      : null;
-    setTimeout(applyHeading, 0);
+    // 내 위치 점은 한 번만 만들고 옮기기만 한다 (다시 만들면 깜빡이고 빛 방향도 처음부터 다시 돈다)
+    if (state.me && !me) {
+      me = new maps.Marker({ map: map, position: latLng(state.me), zIndex: 50, clickable: false,
+        icon: { content: '${MY_LOCATION_HTML}', size: new maps.Size(${MY_LOCATION_SIZE}, ${MY_LOCATION_SIZE}),
+          anchor: new maps.Point(${MY_LOCATION_ANCHOR}, ${MY_LOCATION_ANCHOR}) } });
+      setTimeout(applyHeading, 0);
+    } else if (state.me) {
+      me.setPosition(latLng(state.me));
+    } else if (me) {
+      me.setMap(null);
+      me = null;
+    }
 
     var selected = state.pins.filter(function (pin) { return pin.selected; })[0];
     if (selected && pannedTo !== selected.id) map.panTo(latLng(selected));

@@ -12,7 +12,6 @@ import {
 } from '@/components/home/HomePages';
 import { SideMenu } from '@/components/home/SideMenu';
 import { Touchable } from '@/components/Touchable';
-import { useVenueSearch } from '@/state/VenueSearch';
 import { colors, screenPadding, typography } from '@/theme';
 
 /**
@@ -28,7 +27,6 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { keyword, setKeyword } = useVenueSearch();
 
   const showPage = (key: HomePageKey) => setIndex(HOME_PAGES.findIndex((page) => page.key === key));
 
@@ -44,8 +42,6 @@ export default function HomeScreen() {
   return (
     <View style={styles.screen}>
       <HomeHeader
-        query={keyword}
-        onChangeQuery={setKeyword}
         onOpenMenu={() => setMenuOpen(true)}
         onOpenNotifications={() => router.push('/notifications')}
         onOpenSaved={() => router.navigate('/saved')}

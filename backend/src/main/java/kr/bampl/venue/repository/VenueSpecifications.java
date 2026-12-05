@@ -7,6 +7,9 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import kr.bampl.venue.dto.VenueSearchCondition;
 import kr.bampl.venue.entity.Venue;
 import kr.bampl.venue.entity.VenueCategory;
@@ -50,13 +53,28 @@ public final class VenueSpecifications {
         return (root, query, cb) -> cb.isMember(mood, root.get("moods"));
     }
 
-    /** 이름에 검색어가 들어간 매장 (대소문자 무시, %·_는 글자 그대로 검색) */
-    public static Specification<Venue> nameContains(String keyword) {
-        String escaped = keyword.toLowerCase()
+    /**
+     * 검색어가 이름 · 동네 이름 · 업종 이름(칵테일바 등) 중 하나에 들어간 매장.
+     * 대소문자는 무시하고, %·_는 글자 그대로 찾는다.
+     */
+    public static Specification<Venue> keywordMatches(String keyword) {
+        String lower = keyword.toLowerCase();
+        String pattern = "%" + lower
                 .replace("\\", "\\\\")
                 .replace("%", "\\%")
-                .replace("_", "\\_");
-        return (root, query, cb) -> cb.like(cb.lower(root.get("name")), "%" + escaped + "%", '\\');
+                .replace("_", "\\_") + "%";
+        List<VenueCategory> categories = Arrays.stream(VenueCategory.values())
+                .filter(category -> category.getLabel().toLowerCase().contains(lower))
+                .toList();
+        return (root, query, cb) -> {
+            List<Predicate> matches = new ArrayList<>();
+            matches.add(cb.like(cb.lower(root.get("name")), pattern, '\\'));
+            matches.add(cb.like(cb.lower(root.get("neighborhood").get("name")), pattern, '\\'));
+            if (!categories.isEmpty()) {
+                matches.add(root.get("category").in(categories));
+            }
+            return cb.or(matches.toArray(Predicate[]::new));
+        };
     }
 
     /**

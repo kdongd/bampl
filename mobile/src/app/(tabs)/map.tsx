@@ -8,6 +8,7 @@ import { getVenues } from '@/api/venues';
 import { MapSheet, visibleHeight, type SheetLevel } from '@/components/map/MapSheet';
 import { NaverMap } from '@/components/map/NaverMap';
 import { distanceMeters, startView, type MapPin } from '@/components/map/pin';
+import { SearchButton } from '@/components/SearchButton';
 import { EmptyView, ErrorView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { FilterBar } from '@/components/venue/FilterBar';
@@ -103,6 +104,7 @@ export default function MapScreen() {
 
   return (
     <View style={styles.screen}>
+      <SearchButton style={styles.search} />
       <View style={styles.filterRow}>
         <View style={styles.filters}>
           <FilterBar filters={filters} onChange={setFilters} location={location} onToggleLocation={toggleLocation} />
@@ -188,6 +190,7 @@ export default function MapScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  search: { marginHorizontal: screenPadding, marginTop: 2, marginBottom: 2 },
   filterRow: { flexDirection: 'row', alignItems: 'center' },
   filters: { flex: 1, minWidth: 0 },
   listButton: {

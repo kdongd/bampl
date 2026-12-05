@@ -31,6 +31,8 @@ export default function RootLayout() {
                     fullScreenGestureEnabled: true,
                     contentStyle: { backgroundColor: colors.background },
                   }}>
+                  {/* 검색 화면은 옆에서 밀려오지 않고 그 자리에서 바로 바뀐다 */}
+                  <Stack.Screen name="search" options={{ animation: 'fade', fullScreenGestureEnabled: false }} />
                   {/* 로그인 창은 아래에서 올라와 화면 전체를 덮는다 */}
                   <Stack.Screen
                     name="login"
