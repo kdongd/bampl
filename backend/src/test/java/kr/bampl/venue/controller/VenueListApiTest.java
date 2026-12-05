@@ -231,6 +231,21 @@ class VenueListApiTest {
     }
 
     @Test
+    void newest면_최근_등록한_매장부터_커서로_이어서_보여준다() throws Exception {
+        save(published("첫째 바", VenueCategory.BAR));
+        Venue second = save(published("둘째 바", VenueCategory.BAR));
+        Venue third = save(published("셋째 바", VenueCategory.BAR));
+
+        search("newest", "true", "size", "1")
+                .andExpect(jsonPath("$.venues[*].name").value("셋째 바"))
+                .andExpect(jsonPath("$.nextCursor").value(String.valueOf(third.getId())));
+
+        search("newest", "true", "size", "1", "cursor", String.valueOf(third.getId()))
+                .andExpect(jsonPath("$.venues[*].name").value("둘째 바"))
+                .andExpect(jsonPath("$.nextCursor").value(String.valueOf(second.getId())));
+    }
+
+    @Test
     void 지도_범위_안의_매장만_보여준다() throws Exception {
         save(located("범위 안 바", 37.54, 127.05));
         save(located("범위 밖 바", 37.40, 127.05));
