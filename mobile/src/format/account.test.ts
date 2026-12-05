@@ -1,4 +1,4 @@
-import { isValidNickname, loginMethods } from './account';
+import { isValidNickname, joinedText, loginMethods } from './account';
 
 describe('loginMethods', () => {
   it('연결한 소셜 다음에 이메일을 붙인다', () => {
@@ -17,5 +17,12 @@ describe('isValidNickname', () => {
 
   it.each(['밤', 'a', '열세글자를넘는닉네임입니다', '밤 플', '밤플!', 'ㅋㅋㅋ', ''])('%s는 쓸 수 없다', (nickname) => {
     expect(isValidNickname(nickname)).toBe(false);
+  });
+});
+
+describe('joinedText', () => {
+  it('가입한 달을 한국어로', () => {
+    expect(joinedText('2026-12')).toBe('2026년 12월 가입');
+    expect(joinedText('2027-03')).toBe('2027년 3월 가입');
   });
 });

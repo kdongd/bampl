@@ -16,3 +16,9 @@ export const NICKNAME_RULE = '2~12자, 한글 · 영문 · 숫자 · 밑줄(_)�
 export function isValidNickname(nickname: string): boolean {
   return /^[가-힣A-Za-z0-9_]{2,12}$/.test(nickname.trim());
 }
+
+/** 가입한 달 "2026-12" → "2026년 12월 가입" */
+export function joinedText(joinedMonth: string): string {
+  const [year, month] = joinedMonth.split('-');
+  return `${year}년 ${Number(month)}월 가입`;
+}
