@@ -11,7 +11,8 @@ import { BottomSheet, SheetOption } from '@/components/BottomSheet';
 import { confirm } from '@/components/confirm';
 import { IconMessage } from '@/components/IconMessage';
 import { SavedEventList } from '@/components/saved/SavedEventList';
-import { ErrorView, LoadingView } from '@/components/StateView';
+import { GridSkeleton } from '@/components/Skeleton';
+import { ErrorView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
 import { CategoryChips } from '@/components/venue/CategoryChips';
@@ -156,7 +157,9 @@ export default function SavedScreen() {
       ) : tab === 'collections' ? (
         <IconMessage icon="folder" message={t.collectionsSoon} />
       ) : saves.isPending ? (
-        <LoadingView />
+        <View style={styles.skeleton}>
+          <GridSkeleton cardWidth={cardWidth} />
+        </View>
       ) : saves.isError ? (
         <ErrorView message={t.loadError} onRetry={() => saves.refetch()} />
       ) : all.length === 0 ? (
@@ -308,6 +311,7 @@ const styles = StyleSheet.create({
   sortButton: { flexDirection: 'row', alignItems: 'center', gap: 3, height: touchSize, paddingHorizontal: 10 },
   sortText: { fontSize: 13, fontWeight: '600', color: colors.ink },
   content: { paddingHorizontal: screenPadding, paddingBottom: 28 },
+  skeleton: { paddingHorizontal: screenPadding, paddingTop: 16 },
   gridRow: { gap: GRID_GAP, marginBottom: 20 },
   noMatch: { textAlign: 'center', paddingTop: 48 },
   pickCover: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 12, padding: 8 },

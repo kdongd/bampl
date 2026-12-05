@@ -8,7 +8,8 @@ import { ActionButton } from '@/components/ActionButton';
 import { BackHeader } from '@/components/Headers';
 import { IconMessage } from '@/components/IconMessage';
 import { Avatar } from '@/components/my/Avatar';
-import { ErrorView, LoadingView } from '@/components/StateView';
+import { ProfileSkeleton } from '@/components/Skeleton';
+import { ErrorView } from '@/components/StateView';
 import { joinedText } from '@/format/account';
 import { useText } from '@/i18n';
 import { colors, screenPadding } from '@/theme';
@@ -25,7 +26,7 @@ export default function PublicProfileScreen() {
     <View style={styles.screen}>
       <BackHeader title={t.title} />
       {profile.isPending ? (
-        <LoadingView />
+        <ProfileSkeleton />
       ) : notFound ? (
         <IconMessage
           icon="user-x"

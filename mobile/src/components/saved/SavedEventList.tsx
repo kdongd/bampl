@@ -3,9 +3,10 @@ import { router } from 'expo-router';
 import { RefreshControl, SectionList, StyleSheet, Text } from 'react-native';
 
 import { getMySavedEvents, MY_EVENT_SAVES_KEY, type SavedEvent } from '@/api/events';
-import { TicketCard } from '@/components/event/TicketCard';
+import { TicketCard, TicketCardSkeleton } from '@/components/event/TicketCard';
+import { Skeleton } from '@/components/Skeleton';
 import { IconMessage } from '@/components/IconMessage';
-import { ErrorView, LoadingView } from '@/components/StateView';
+import { ErrorView } from '@/components/StateView';
 import { useEventSave } from '@/hooks/useEventSave';
 import { useText } from '@/i18n';
 import { colors, screenPadding, typography } from '@/theme';
@@ -15,7 +16,14 @@ export function SavedEventList() {
   const t = useText().saved.events;
   const saves = useQuery({ queryKey: MY_EVENT_SAVES_KEY, queryFn: getMySavedEvents });
 
-  if (saves.isPending) return <LoadingView />;
+  if (saves.isPending) {
+    return (
+      <Skeleton style={styles.content}>
+        <TicketCardSkeleton />
+        <TicketCardSkeleton />
+      </Skeleton>
+    );
+  }
   if (saves.isError) {
     return <ErrorView message={t.loadError} onRetry={() => saves.refetch()} />;
   }

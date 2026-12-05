@@ -12,7 +12,7 @@ import { IconMessage } from '@/components/IconMessage';
 import { Avatar } from '@/components/my/Avatar';
 import { MenuRow } from '@/components/my/MenuRow';
 import { RecentVenueCard } from '@/components/my/RecentVenueCard';
-import { LoadingView } from '@/components/StateView';
+import { ProfileSkeleton } from '@/components/Skeleton';
 import { Touchable } from '@/components/Touchable';
 import { loginMethods } from '@/format/account';
 import { text, useText } from '@/i18n';
@@ -59,7 +59,7 @@ export default function MyScreen() {
       </View>
 
       {!ready || (signedIn && !me) ? (
-        <LoadingView />
+        <ProfileSkeleton />
       ) : !me ? (
         <IconMessage
           icon="user"

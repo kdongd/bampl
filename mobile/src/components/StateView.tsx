@@ -1,18 +1,14 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useText } from '@/i18n';
 import { colors, screenPadding, typography } from '@/theme';
 
+import { LinesSkeleton } from './Skeleton';
 import { Touchable } from './Touchable';
 
-/** 불러오는 중 */
+/** 불러오는 중. 화면 모양에 맞는 뼈대가 따로 없을 때 쓰는 기본 뼈대 */
 export function LoadingView() {
-  const t = useText().common;
-  return (
-    <View style={styles.box}>
-      <ActivityIndicator accessibilityLabel={t.loading} color={colors.accent} />
-    </View>
-  );
+  return <LinesSkeleton />;
 }
 
 /** 보여 줄 것이 없음 */
