@@ -23,6 +23,9 @@ spring:
 
 server:
   port: 8187
+  tomcat:
+    # 웹 빌드는 화면 파일 이름에 대괄호를 쓴다 (예: [venueId]-….js). 브라우저가 그대로 보내므로 받아 준다
+    relaxed-path-chars: "[,]"
 
 management:
   endpoints:
