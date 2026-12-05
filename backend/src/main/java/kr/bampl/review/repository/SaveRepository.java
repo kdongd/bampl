@@ -18,6 +18,8 @@ public interface SaveRepository extends JpaRepository<Save, SaveId> {
     @Query("select s from Save s join fetch s.venue v where s.id.userId = :userId and v.status = kr.bampl.venue.entity.VenueStatus.PUBLISHED order by s.createdAt desc")
     List<Save> findMine(@Param("userId") Long userId);
 
+    long countByIdUserId(Long userId);
+
     /** 탈퇴할 때 */
     @Modifying
     @Query("delete from Save s where s.id.userId = :userId")

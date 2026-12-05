@@ -13,4 +13,6 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     /** 내 리뷰, 최근 고친 순 */
     @EntityGraph(attributePaths = "venue")
     List<Review> findAllByUserIdOrderByUpdatedAtDesc(Long userId);
+
+    long countByUserId(Long userId);
 }
