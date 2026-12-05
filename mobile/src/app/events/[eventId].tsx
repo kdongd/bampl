@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
@@ -12,14 +13,18 @@ import { BackHeader } from '@/components/Headers';
 import { RefreshableScroll } from '@/components/RefreshableScroll';
 import { EmptyView, ErrorView, LoadingView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
+import { useEventSave } from '@/hooks/useEventSave';
 import { eventDateText, eventTimeText, repeatText } from '@/format/event';
-import { colors, screenPadding } from '@/theme';
+import { useAuth } from '@/state/Auth';
+import { colors, screenPadding, touchSize } from '@/theme';
 
 /** 행사 상세: 포스터 · 종류 · 제목 · 장소 · 반복 · 다가오는 날짜 · 예매 링크 */
 export default function EventDetailScreen() {
   const { eventId } = useLocalSearchParams<{ eventId: string }>();
   const id = Number(eventId);
-  const event = useQuery({ queryKey: ['events', 'detail', id], queryFn: () => getEvent(id), enabled: Number.isInteger(id) });
+  const { signedIn } = useAuth();
+  // 로그인 여부에 따라 저장 표시가 달라지므로 키에 넣는다
+  const event = useQuery({ queryKey: ['events', 'detail', id, signedIn], queryFn: () => getEvent(id), enabled: Number.isInteger(id) });
 
   const notFound = !Number.isInteger(id) || (event.error instanceof ApiError && event.error.status === 404);
 
@@ -48,6 +53,7 @@ function Detail({ event }: { event: EventDetail }) {
   const repeat = repeatText(event);
   const next = event.upcoming[0];
   const venueId = event.place.venueId;
+  const { saved, toggleSave } = useEventSave(event);
 
   return (
     <>
@@ -56,7 +62,16 @@ function Detail({ event }: { event: EventDetail }) {
         <Text style={styles.meta}>
           {event.categoryLabel} · {event.place.neighborhood.name}
         </Text>
-        <Text style={styles.title}>{event.title}</Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>{event.title}</Text>
+          <Touchable
+            label={saved ? '행사 저장 취소' : '행사 저장'}
+            selected={saved}
+            onPress={toggleSave}
+            style={styles.save}>
+            <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={24} color={colors.ink} />
+          </Touchable>
+        </View>
         {next && (
           <Text style={styles.when}>
             {eventDateText(next.startsAt)} {eventTimeText(next.startsAt, next.endsAt)}
@@ -112,7 +127,9 @@ const styles = StyleSheet.create({
   poster: { width: '100%', aspectRatio: 4 / 5, backgroundColor: colors.panel },
   pad: { paddingHorizontal: screenPadding, paddingTop: 16 },
   meta: { fontSize: 13, color: colors.muted },
-  title: { marginTop: 4, fontSize: 24, fontWeight: '800', letterSpacing: -0.7, color: colors.ink },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  save: { width: touchSize, height: touchSize, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
+  title: { flex: 1, marginTop: 4, fontSize: 24, fontWeight: '800', letterSpacing: -0.7, color: colors.ink },
   when: { marginTop: 8, fontSize: 15, fontWeight: '600', color: colors.ink },
   repeat: { marginTop: 4, fontSize: 14, color: colors.muted },
   place: {

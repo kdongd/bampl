@@ -4,11 +4,13 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
+import { getMySavedEvents, MY_EVENT_SAVES_KEY } from '@/api/events';
 import { getMySaves, MY_SAVES_KEY, setVenueSaved, type VenueCategory, type VenueSummary } from '@/api/venues';
 import { ActionButton } from '@/components/ActionButton';
 import { BottomSheet, SheetOption } from '@/components/BottomSheet';
 import { confirm } from '@/components/confirm';
 import { IconMessage } from '@/components/IconMessage';
+import { SavedEventList } from '@/components/saved/SavedEventList';
 import { ErrorView, LoadingView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
@@ -26,7 +28,7 @@ const GRID_GAP = 12;
 /**
  * 세이브: 위 탭 매장 · 행사 · 컬렉션.
  * 매장 탭은 세이브한 매장을 업종 · 정렬 · 이름 검색으로 보고, 편집에서 여러 곳을 한 번에 세이브 해제한다.
- * 행사 저장 · 컬렉션은 서버 기능이 아직 없어 준비 중으로 둔다.
+ * 행사 탭은 저장한 행사를 다가오는 행사 · 지난 행사로 나눠 본다. 컬렉션은 서버 기능이 아직 없어 준비 중으로 둔다.
  */
 export default function SavedScreen() {
   const { signedIn, openLogin } = useAuth();
@@ -43,6 +45,7 @@ export default function SavedScreen() {
   const [removing, setRemoving] = useState(false);
 
   const saves = useQuery({ queryKey: MY_SAVES_KEY, queryFn: getMySaves, enabled: signedIn });
+  const eventSaves = useQuery({ queryKey: MY_EVENT_SAVES_KEY, queryFn: getMySavedEvents, enabled: signedIn });
   const all = saves.data ?? [];
   const venues = filterSaved(all, { category, keyword, sort });
   const cardWidth = (width - screenPadding * 2 - GRID_GAP) / 2;
@@ -76,7 +79,7 @@ export default function SavedScreen() {
         <Header />
         <IconMessage
           icon="bookmark"
-          message="로그인하면 세이브한 매장을 모아 볼 수 있어요."
+          message="로그인하면 세이브한 매장과 행사를 모아 볼 수 있어요."
           action={{ label: '로그인 · 회원가입', onPress: () => openLogin('/saved') }}
         />
       </View>
@@ -135,7 +138,7 @@ export default function SavedScreen() {
       <UnderlineTabs
         tabs={[
           { key: 'venues', title: saves.data ? `매장 ${all.length}` : '매장' },
-          { key: 'events', title: '행사' },
+          { key: 'events', title: eventSaves.data ? `행사 ${eventSaves.data.length}` : '행사' },
           { key: 'collections', title: '컬렉션' },
         ]}
         value={tab}
@@ -146,7 +149,7 @@ export default function SavedScreen() {
       />
 
       {tab === 'events' ? (
-        <IconMessage icon="calendar" message={'행사 저장은 준비 중이에요.\n곧 가고 싶은 행사도 저장할 수 있어요.'} />
+        <SavedEventList />
       ) : tab === 'collections' ? (
         <IconMessage icon="folder" message={'컬렉션은 준비 중이에요.\n세이브한 매장을 나만의 목록으로 묶을 수 있게 할게요.'} />
       ) : saves.isPending ? (

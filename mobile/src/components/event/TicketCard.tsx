@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -8,42 +9,65 @@ import { VenuePhoto } from '@/components/venue/VenuePhoto';
 import { eventTimeText, ticketDateText } from '@/format/event';
 import { colors } from '@/theme';
 
+type Props = {
+  event: EventOccurrence;
+  /** 저장한 행사 목록: 점선 아래 오른쪽에 저장 버튼 (누르면 저장 취소) */
+  bookmark?: { saved: boolean; onPress: () => void };
+  /** 끝난 행사: 흐리게 */
+  ended?: boolean;
+};
+
 /** 티켓처럼 생긴 행사 카드: 위는 포스터 · 행사 정보, 점선 아래는 날짜. 실제 입장권이 아니라 모양만 빌린 것 */
-export function TicketCard({ event }: { event: EventOccurrence }) {
+export function TicketCard({ event, bookmark, ended = false }: Props) {
   const time = eventTimeText(event.startsAt, event.endsAt);
+  // 저장 버튼은 카드(누르면 상세) 안에 넣지 않고 위에 겹친다 — 버튼 안에 버튼을 두지 않으려고
   return (
-    <Touchable
-      label={`${event.title}, ${event.place.neighborhood.name} ${event.place.name}, ${time} 상세`}
-      onPress={() => router.push(`/events/${event.eventId}`)}
-      style={styles.card}>
-      <View style={styles.top}>
-        <VenuePhoto uri={event.posterUrl} style={styles.poster} iconSize={20} />
-        <View style={styles.text}>
-          <Text numberOfLines={1} style={styles.category}>
-            {event.categoryLabel}
-          </Text>
-          <Text numberOfLines={2} style={styles.title}>
-            {event.title}
-          </Text>
-          <Text numberOfLines={1} style={styles.place}>
-            {event.place.neighborhood.name} · {event.place.name}
-          </Text>
-          <Text style={styles.time}>{time}</Text>
+    <View style={[styles.wrap, ended && styles.ended]}>
+      <Touchable
+        label={`${event.title}, ${event.place.neighborhood.name} ${event.place.name}, ${time} 상세`}
+        onPress={() => router.push(`/events/${event.eventId}`)}
+        style={styles.card}>
+        <View style={styles.top}>
+          <VenuePhoto uri={event.posterUrl} style={styles.poster} iconSize={20} />
+          <View style={styles.text}>
+            <Text numberOfLines={1} style={styles.category}>
+              {event.categoryLabel}
+            </Text>
+            <Text numberOfLines={2} style={styles.title}>
+              {event.title}
+            </Text>
+            <Text numberOfLines={1} style={styles.place}>
+              {event.place.neighborhood.name} · {event.place.name}
+            </Text>
+            <Text style={styles.time}>{time}</Text>
+          </View>
         </View>
-      </View>
-      <DashedLine />
-      <View style={styles.bottom}>
-        <Text style={styles.date}>{ticketDateText(event.startsAt)}</Text>
-        <MaterialCommunityIcons name="ticket-outline" size={18} color={colors.muted} />
-      </View>
-    </Touchable>
+        <DashedLine />
+        <View style={styles.bottom}>
+          <Text style={styles.date}>
+            {ended ? '끝난 행사 · ' : ''}
+            {ticketDateText(event.startsAt)}
+          </Text>
+          {!bookmark && <MaterialCommunityIcons name="ticket-outline" size={18} color={colors.muted} />}
+        </View>
+      </Touchable>
+      {bookmark && (
+        <Touchable
+          label={bookmark.saved ? `${event.title} 저장 취소` : `${event.title} 저장`}
+          selected={bookmark.saved}
+          onPress={bookmark.onPress}
+          style={styles.bookmark}>
+          <Ionicons name={bookmark.saved ? 'bookmark' : 'bookmark-outline'} size={19} color={colors.ink} />
+        </Touchable>
+      )}
+    </View>
   );
 }
 
 /** 불러오는 동안 카드 자리에 보이는 회색 틀 */
 export function TicketCardSkeleton() {
   return (
-    <View style={styles.card} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={[styles.card, styles.wrap]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.top}>
         <View style={[styles.poster, styles.bone]} />
         <View style={[styles.text, styles.boneText]}>
@@ -71,8 +95,9 @@ function DashedLine() {
 }
 
 const styles = StyleSheet.create({
+  wrap: { marginBottom: 12 },
+  ended: { opacity: 0.55 },
   card: {
-    marginBottom: 12,
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.outline,
@@ -95,6 +120,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   date: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, color: colors.muted },
+  bookmark: { position: 'absolute', right: 2, bottom: 0, width: 44, height: 40, alignItems: 'center', justifyContent: 'center' },
   bone: { borderRadius: 4, backgroundColor: colors.panel },
   boneText: { gap: 8 },
 });
