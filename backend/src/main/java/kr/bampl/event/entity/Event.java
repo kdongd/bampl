@@ -138,7 +138,7 @@ public class Event extends BaseTimeEntity {
     }
 
     public boolean isPublished() {
-        return status == EventStatus.PUBLISHED;
+        return status == EventStatus.PUBLISHED && (venue == null || venue.isPublished());
     }
 
     /** 장소 이름: 밤플 매장 이름 또는 직접 적은 장소 이름 */

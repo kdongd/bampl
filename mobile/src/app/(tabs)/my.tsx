@@ -51,6 +51,10 @@ export default function MyScreen() {
         <Text accessibilityRole="header" numberOfLines={1} style={[typography.pageTitle, styles.headerTitle]}>
           {me?.nickname ?? t.title}
         </Text>
+        <Touchable label={t.partnerInfo} role="link" style={styles.more}
+          onPress={() => void Linking.openURL('https://bampl.kr/partner')}>
+          <Text style={styles.moreText}>{t.partnerInfo}</Text>
+        </Touchable>
         {me && (
           <Touchable label={t.settings} onPress={() => router.push('/settings')} style={styles.iconButton}>
             <Feather name="settings" size={22} color={colors.icon} />
