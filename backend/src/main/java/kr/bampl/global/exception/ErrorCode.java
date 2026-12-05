@@ -28,6 +28,9 @@ public enum ErrorCode {
     SOCIAL_LOGIN_FAILED(HttpStatus.BAD_GATEWAY, "소셜 로그인에 실패했습니다. 다시 시도해 주세요."),
     SOCIAL_LOGIN_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 이 방법으로 로그인할 수 없습니다."),
     EMAIL_SEND_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요."),
+    SOCIAL_ALREADY_LINKED(HttpStatus.CONFLICT, "이 소셜 계정은 다른 밤플 계정에 연결되어 있습니다."),
+    SOCIAL_PROVIDER_CONNECTED(HttpStatus.CONFLICT, "이미 연결된 로그인 방법입니다. 해제한 뒤 다시 연결해 주세요."),
+    LAST_LOGIN_METHOD(HttpStatus.CONFLICT, "하나뿐인 로그인 방법은 해제할 수 없습니다."),
 
     // 행사
     EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, "행사를 찾을 수 없습니다."),

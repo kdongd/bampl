@@ -119,7 +119,7 @@ public class AuthController {
         return socialLoginService.link(request.ticket(), request.password());
     }
 
-    private SocialProvider toProvider(String value) {
+    static SocialProvider toProvider(String value) {
         return SocialProvider.fromPath(value)
                 .orElseThrow(() -> BusinessException.invalidInput("provider", "google · kakao · naver 중 하나여야 합니다."));
     }
