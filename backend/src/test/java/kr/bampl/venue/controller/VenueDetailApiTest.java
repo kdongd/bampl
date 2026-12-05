@@ -1,15 +1,15 @@
 package kr.bampl.venue.controller;
 
-import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Clock;
 import java.time.DayOfWeek;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import kr.bampl.neighborhood.entity.Neighborhood;
+import kr.bampl.neighborhood.repository.NeighborhoodRepository;
+import kr.bampl.support.FixedClock;
 import kr.bampl.support.IntegrationTest;
 import kr.bampl.venue.entity.Venue;
 import kr.bampl.venue.entity.VenueCategory;
@@ -39,19 +39,25 @@ class VenueDetailApiTest {
     @Autowired
     VenueClosureRepository venueClosureRepository;
 
+    @Autowired
+    NeighborhoodRepository neighborhoodRepository;
+
     @MockitoBean
     Clock clock;
 
+    private Neighborhood seongsu;
+
     @BeforeEach
-    void fixToday() {
-        ZoneId seoul = ZoneId.of("Asia/Seoul");
-        given(clock.getZone()).willReturn(seoul);
-        given(clock.instant()).willReturn(TODAY.atStartOfDay(seoul).toInstant());
+    void setUp() {
+        FixedClock.fix(clock, TODAY.atTime(18, 0));
+        seongsu = neighborhoodRepository.findByName("성수").orElseThrow();
     }
 
     @Test
-    void 공개된_매장의_가격_영업시간_휴무일을_보여준다() throws Exception {
-        Venue venue = Venue.create("밤플 바", VenueCategory.BAR, "성수", "서울 성동구 성수이로 1");
+    void 공개된_매장의_사진_가격_영업시간_영업_상태_휴무일을_보여준다() throws Exception {
+        Venue venue = Venue.create("밤플 바", VenueCategory.BAR, seongsu, "서울 성동구 성수이로 1");
+        venue.addPhoto("venues/1/front.jpg");
+        venue.addPhoto("venues/1/inside.jpg");
         venue.addMood("조용한");
         venue.addPrice(VenuePrice.fixed("칵테일", "1잔", 15000, 20000));
         venue.addPrice(VenuePrice.variable("위스키", "1잔"));
@@ -68,7 +74,12 @@ class VenueDetailApiTest {
         mockMvc.perform(get("/api/venues/{id}", venue.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("밤플 바"))
-                .andExpect(jsonPath("$.categoryLabel").value("바"))
+                .andExpect(jsonPath("$.categoryLabel").value("칵테일바"))
+                .andExpect(jsonPath("$.neighborhood.name").value("성수"))
+                .andExpect(jsonPath("$.photoUrls[0]").value("http://127.0.0.1:8187/files/venues/1/front.jpg"))
+                .andExpect(jsonPath("$.photoUrls[1]").value("http://127.0.0.1:8187/files/venues/1/inside.jpg"))
+                .andExpect(jsonPath("$.openStatus.status").value("BEFORE_OPEN"))
+                .andExpect(jsonPath("$.openStatus.time").value("20:00"))
                 .andExpect(jsonPath("$.moods[0]").value("조용한"))
                 .andExpect(jsonPath("$.prices[0].type").value("RANGE"))
                 .andExpect(jsonPath("$.prices[1].type").value("VARIABLE"))
@@ -85,7 +96,7 @@ class VenueDetailApiTest {
     @Test
     void 작성_중인_매장은_없는_매장처럼_404() throws Exception {
         Venue draft = venueRepository.save(
-                Venue.create("준비 중인 바", VenueCategory.BAR, "성수", "서울 성동구 성수이로 2"));
+                Venue.create("준비 중인 바", VenueCategory.BAR, seongsu, "서울 성동구 성수이로 2"));
 
         mockMvc.perform(get("/api/venues/{id}", draft.getId()))
                 .andExpect(status().isNotFound())

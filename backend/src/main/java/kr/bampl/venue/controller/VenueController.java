@@ -25,16 +25,17 @@ public class VenueController {
 
     private final VenueService venueService;
 
-    @Operation(summary = "매장 목록", description = "공개된 매장을 조건으로 검색한다. 다음 페이지는 응답의 nextCursor를 cursor로 보낸다.")
+    @Operation(summary = "매장 목록", description = "공개된 매장을 조건으로 검색한다. 내 위치(latitude · longitude)를 보내면 가까운 순, 아니면 등록 순. "
+            + "다음 페이지는 응답의 nextCursor를 cursor로 그대로 보낸다.")
     @GetMapping
     public VenueListResponse getVenues(
             @Valid @ParameterObject VenueSearchCondition condition,
-            @RequestParam(required = false) Long cursor,
+            @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return venueService.getVenues(condition, cursor, size);
     }
 
-    @Operation(summary = "매장 상세", description = "가격, 영업시간, 앞으로 2주 휴무일을 함께 준다.")
+    @Operation(summary = "매장 상세", description = "사진 · 가격 · 영업시간 · 지금 영업 상태 · 앞으로 2주 휴무일을 함께 준다.")
     @GetMapping("/{venueId}")
     public VenueDetailResponse getVenue(@PathVariable Long venueId) {
         return venueService.getVenue(venueId);

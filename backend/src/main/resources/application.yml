@@ -18,3 +18,8 @@ spring:
 
 server:
   port: 8187
+
+bampl:
+  storage:
+    # 사진 저장소 주소. 로컬 · 테스트는 가짜 주소, 운영은 application-prod.yml에서 환경 변수로 받는다
+    public-url: http://127.0.0.1:8187/files

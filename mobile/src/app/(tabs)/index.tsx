@@ -6,6 +6,7 @@ import { TabBar, TabView } from 'react-native-tab-view';
 import { HomeHeader } from '@/components/home/HomeHeader';
 import { ExplorePage, HOME_PAGES, RankingPage, RecommendPage, type HomePageKey } from '@/components/home/HomePages';
 import { SideMenu } from '@/components/home/SideMenu';
+import { useVenueSearch } from '@/state/VenueSearch';
 import { colors, screenPadding, typography } from '@/theme';
 
 const PAGES: Record<HomePageKey, () => React.JSX.Element> = {
@@ -17,7 +18,7 @@ const PAGES: Record<HomePageKey, () => React.JSX.Element> = {
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
-  const [query, setQuery] = useState('');
+  const { keyword, setKeyword } = useVenueSearch();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const showPage = (key: HomePageKey) => setIndex(HOME_PAGES.findIndex((page) => page.key === key));
@@ -33,9 +34,9 @@ export default function HomeScreen() {
   return (
     <View style={styles.screen}>
       <HomeHeader
-        query={query}
+        query={keyword}
         onChangeQuery={(text) => {
-          setQuery(text);
+          setKeyword(text);
           showPage('explore');
         }}
         onOpenMenu={() => {

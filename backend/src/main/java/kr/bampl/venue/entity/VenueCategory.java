@@ -10,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum VenueCategory {
 
-    BAR("바"),
+    BAR("칵테일바"),
     LOUNGE_BAR("라운지바"),
     CLUB("클럽"),
     SOLO_BAR("혼술바");

@@ -6,6 +6,7 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
+import { VenueSearchProvider } from '@/state/VenueSearch';
 import { colors } from '@/theme';
 
 export default function RootLayout() {
@@ -17,18 +18,20 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <SafeAreaView style={styles.root} edges={['top']}>
-            <StatusBar style="dark" />
-            {/* 안쪽 화면은 책장 넘기듯 오른쪽에서 들어오고, 화면 어디서든 오른쪽으로 밀면 돌아간다. */}
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                animation: 'slide_from_right',
-                fullScreenGestureEnabled: true,
-                contentStyle: { backgroundColor: colors.background },
-              }}
-            />
-          </SafeAreaView>
+          <VenueSearchProvider>
+            <SafeAreaView style={styles.root} edges={['top']}>
+              <StatusBar style="dark" />
+              {/* 안쪽 화면은 책장 넘기듯 오른쪽에서 들어오고, 화면 어디서든 오른쪽으로 밀면 돌아간다. */}
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  animation: 'slide_from_right',
+                  fullScreenGestureEnabled: true,
+                  contentStyle: { backgroundColor: colors.background },
+                }}
+              />
+            </SafeAreaView>
+          </VenueSearchProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

@@ -1,10 +1,17 @@
 package kr.bampl.venue.repository;
 
+import jakarta.persistence.criteria.CommonAbstractCriteria;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import kr.bampl.venue.dto.VenueSearchCondition;
 import kr.bampl.venue.entity.Venue;
 import kr.bampl.venue.entity.VenueCategory;
+import kr.bampl.venue.entity.VenueClosure;
+import kr.bampl.venue.entity.VenueHour;
 import kr.bampl.venue.entity.VenuePrice;
 import kr.bampl.venue.entity.VenueStatus;
 import org.springframework.data.jpa.domain.Specification;
@@ -26,8 +33,8 @@ public final class VenueSpecifications {
         return (root, query, cb) -> cb.greaterThan(root.get("id"), cursor);
     }
 
-    public static Specification<Venue> regionEquals(String region) {
-        return (root, query, cb) -> cb.equal(root.get("region"), region);
+    public static Specification<Venue> neighborhoodEquals(Long neighborhoodId) {
+        return (root, query, cb) -> cb.equal(root.get("neighborhood").get("id"), neighborhoodId);
     }
 
     public static Specification<Venue> categoryEquals(VenueCategory category) {
@@ -67,5 +74,47 @@ public final class VenueSpecifications {
         return (root, query, cb) -> cb.and(
                 cb.between(root.get("latitude"), condition.south(), condition.north()),
                 cb.between(root.get("longitude"), condition.west(), condition.east()));
+    }
+
+    /**
+     * 지금 영업 중인 매장 (규칙은 OpenStatus와 같다).
+     * 오늘 시작한 영업 안에 있거나, 어제 시작한 영업이 자정을 넘겨 아직 이어지는 중이고, 그 영업을 시작한 날이 휴무가 아닌 매장.
+     */
+    public static Specification<Venue> openAt(LocalDateTime now) {
+        LocalDate today = now.toLocalDate();
+        LocalDate yesterday = today.minusDays(1);
+        int minute = now.getHour() * 60 + now.getMinute();
+        int minuteOfYesterday = minute + 24 * 60;
+
+        return (root, query, cb) -> {
+            Subquery<Long> subquery = query.subquery(Long.class);
+            Root<VenueHour> hour = subquery.from(VenueHour.class);
+
+            Predicate todayOpen = cb.and(
+                    cb.equal(hour.get("dayOfWeek"), today.getDayOfWeek()),
+                    cb.le(hour.get("opensMinute"), minute),
+                    cb.gt(hour.get("closesMinute"), minute),
+                    cb.not(closedOn(root, query, cb, today)));
+            Predicate yesterdayContinuing = cb.and(
+                    cb.equal(hour.get("dayOfWeek"), yesterday.getDayOfWeek()),
+                    cb.gt(hour.get("closesMinute"), minuteOfYesterday),
+                    cb.not(closedOn(root, query, cb, yesterday)));
+
+            subquery.select(hour.get("id")).where(
+                    cb.equal(hour.get("venue"), root),
+                    cb.or(todayOpen, yesterdayContinuing));
+            return cb.exists(subquery);
+        };
+    }
+
+    /** 그날 임시 휴무인지 */
+    private static Predicate closedOn(Root<Venue> root, CommonAbstractCriteria query,
+                                      CriteriaBuilder cb, LocalDate date) {
+        Subquery<Long> subquery = query.subquery(Long.class);
+        Root<VenueClosure> closure = subquery.from(VenueClosure.class);
+        subquery.select(closure.get("id")).where(
+                cb.equal(closure.get("venue"), root),
+                cb.equal(closure.get("businessDate"), date));
+        return cb.exists(subquery);
     }
 }

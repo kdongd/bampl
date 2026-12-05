@@ -7,10 +7,12 @@ import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
@@ -18,7 +20,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Optional;
 import kr.bampl.global.entity.BaseTimeEntity;
+import kr.bampl.neighborhood.entity.Neighborhood;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -40,8 +44,10 @@ public class Venue extends BaseTimeEntity {
     @Column(nullable = false, length = 20)
     private VenueCategory category;
 
-    @Column(nullable = false, length = 30)
-    private String region;
+    /** 주소로 자동 배정된 동네 (NeighborhoodResolver) */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "neighborhood_id")
+    private Neighborhood neighborhood;
 
     @Column(nullable = false, length = 200)
     private String address;
@@ -73,12 +79,16 @@ public class Venue extends BaseTimeEntity {
     @OrderBy("dayOfWeek, opensMinute")
     private List<VenueHour> hours = new ArrayList<>();
 
+    @OneToMany(mappedBy = "venue", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("displayOrder")
+    private List<VenuePhoto> photos = new ArrayList<>();
+
     /** 새 매장은 작성 중(DRAFT) 상태로 시작한다. */
-    public static Venue create(String name, VenueCategory category, String region, String address) {
+    public static Venue create(String name, VenueCategory category, Neighborhood neighborhood, String address) {
         Venue venue = new Venue();
         venue.name = name;
         venue.category = category;
-        venue.region = region;
+        venue.neighborhood = neighborhood;
         venue.address = address;
         venue.status = VenueStatus.DRAFT;
         return venue;
@@ -106,6 +116,22 @@ public class Venue extends BaseTimeEntity {
     public void addHour(VenueHour hour) {
         hours.add(hour);
         hour.assignTo(this);
+    }
+
+    /** 사진은 넣은 순서대로 보여 준다. 첫 번째 사진이 대표 사진. */
+    public void addPhoto(String storageKey) {
+        VenuePhoto photo = VenuePhoto.of(storageKey, photos.size());
+        photos.add(photo);
+        photo.assignTo(this);
+    }
+
+    /** 목록 카드에 보여 줄 대표 사진 */
+    public Optional<VenuePhoto> getThumbnail() {
+        return photos.stream().findFirst();
+    }
+
+    public boolean hasLocation() {
+        return latitude != null && longitude != null;
     }
 
     public void publish() {
