@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-n
 
 import { CATEGORIES, type VenueCategory } from '@/api/venues';
 import { Touchable } from '@/components/Touchable';
+import { useText } from '@/i18n';
 import { colors } from '@/theme';
 
 /**
@@ -18,16 +19,17 @@ const CATEGORY_IMAGES: Record<VenueCategory, ImageSourcePropType> = {
 
 /** 그림 + 글자 업종 바로가기 — 누르면 그 업종 전용 목록으로 간다. */
 export function CategoryShortcuts() {
+  const t = useText().venue;
   return (
     <View style={styles.row}>
-      {CATEGORIES.map(({ category, label }) => (
+      {CATEGORIES.map(({ category }) => (
         <Touchable
           key={category}
-          label={label}
+          label={t.category[category]}
           onPress={() => router.push(`/categories/${category}`)}
           style={styles.item}>
           <Image source={CATEGORY_IMAGES[category]} style={styles.image} accessibilityIgnoresInvertColors />
-          <Text style={styles.label}>{label}</Text>
+          <Text style={styles.label}>{t.category[category]}</Text>
         </Touchable>
       ))}
     </View>

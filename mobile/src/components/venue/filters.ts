@@ -14,8 +14,6 @@ export const EMPTY_FILTERS: VenueFilters = { openNow: false, neighborhoodId: nul
 /** 예산 칩: 최소 가격이 이 금액 이하인 매장 */
 export const BUDGETS = [10_000, 20_000, 30_000, 50_000];
 
-export const budgetLabel = (budget: number) => `${budget / 10_000}만 원 이하`;
-
 /** 필터 + 검색어 + 내 위치 → API 조건 */
 export function toVenueQuery(filters: VenueFilters, keyword: string, location: MyLocation): VenueQuery {
   return {

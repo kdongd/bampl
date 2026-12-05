@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Touchable } from '@/components/Touchable';
+import { useText } from '@/i18n';
 import { VenuePhoto } from '@/components/venue/VenuePhoto';
 import { colors, photoShade, screenPadding } from '@/theme';
 
@@ -30,9 +31,10 @@ export type BannerItem = {
 
 /** 큰 사진 카드: 사진 아래쪽을 어둡게 깔고 이름 · 설명을 사진 위에 쓴다. 누르면 매장 상세 */
 export function BannerCard({ item, width, counter }: { item: BannerItem; width: number; counter?: string }) {
+  const t = useText().home;
   return (
     <Touchable
-      label={`${item.ad ? '광고, ' : ''}${item.badge} ${item.title}, ${item.meta} 상세`}
+      label={t.detail(`${item.ad ? t.adPrefix : ''}${item.badge} ${item.title}, ${item.meta}`)}
       onPress={() => router.push(`/venues/${item.venueId}`)}
       style={[styles.card, { width, height: width * CARD_HEIGHT_RATIO }]}>
       <VenuePhoto uri={item.photoUrl} style={StyleSheet.absoluteFill} iconSize={32} />
@@ -42,7 +44,7 @@ export function BannerCard({ item, width, counter }: { item: BannerItem; width: 
       </View>
       {item.ad && (
         <View style={styles.ad}>
-          <Text style={styles.pillText}>광고</Text>
+          <Text style={styles.pillText}>{t.ad}</Text>
         </View>
       )}
       <View style={styles.info}>

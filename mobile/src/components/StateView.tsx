@@ -1,14 +1,16 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { useText } from '@/i18n';
 import { colors, screenPadding, typography } from '@/theme';
 
 import { Touchable } from './Touchable';
 
 /** 불러오는 중 */
 export function LoadingView() {
+  const t = useText().common;
   return (
     <View style={styles.box}>
-      <ActivityIndicator accessibilityLabel="불러오는 중" color={colors.accent} />
+      <ActivityIndicator accessibilityLabel={t.loading} color={colors.accent} />
     </View>
   );
 }
@@ -24,13 +26,14 @@ export function EmptyView({ message }: { message: string }) {
 
 /** 불러오지 못함 + 다시 시도 */
 export function ErrorView({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const t = useText().common;
   return (
     <View style={styles.box}>
       <Text accessibilityRole="alert" style={typography.empty}>
         {message}
       </Text>
-      <Touchable label="다시 불러오기" onPress={onRetry} style={styles.retry}>
-        <Text style={styles.retryText}>다시 불러오기</Text>
+      <Touchable label={t.retry} onPress={onRetry} style={styles.retry}>
+        <Text style={styles.retryText}>{t.retry}</Text>
       </Touchable>
     </View>
   );

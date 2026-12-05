@@ -26,7 +26,7 @@ public class ReturnUrls {
         try {
             uri = URI.create(returnUrl);
         } catch (IllegalArgumentException e) {
-            throw BusinessException.invalidInput("returnUrl", "형식이 올바르지 않습니다.");
+            throw BusinessException.invalidInput("returnUrl", "형식이 올바르지 않습니다.", "Invalid format.");
         }
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         if (APP_SCHEMES.contains(scheme)) {
@@ -37,7 +37,7 @@ public class ReturnUrls {
         if (uri.getAuthority() != null && allowed.contains(origin)) {
             return returnUrl;
         }
-        throw BusinessException.invalidInput("returnUrl", "돌아갈 수 없는 주소입니다.");
+        throw BusinessException.invalidInput("returnUrl", "돌아갈 수 없는 주소입니다.", "This return address isn't allowed.");
     }
 
     /** 돌아갈 주소 뒤에 결과를 붙인다. # 뒤에 두어 웹 서버 기록에 남지 않게 한다. */

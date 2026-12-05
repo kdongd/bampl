@@ -201,7 +201,7 @@ public class VenueService {
 
     private void validateNeighborhood(Long neighborhoodId) {
         if (neighborhoodId != null && !neighborhoodRepository.existsById(neighborhoodId)) {
-            throw BusinessException.invalidInput("neighborhoodId", "없는 동네입니다.");
+            throw BusinessException.invalidInput("neighborhoodId", "없는 동네입니다.", "Unknown neighborhood.");
         }
     }
 
@@ -209,7 +209,7 @@ public class VenueService {
         try {
             return Long.parseLong(cursor);
         } catch (NumberFormatException e) {
-            throw BusinessException.invalidInput("cursor", "형식이 올바르지 않습니다.");
+            throw BusinessException.invalidInput("cursor", "형식이 올바르지 않습니다.", "Invalid format.");
         }
     }
 
@@ -217,7 +217,7 @@ public class VenueService {
         try {
             return NearestCursor.decode(cursor);
         } catch (IllegalArgumentException e) {
-            throw BusinessException.invalidInput("cursor", "형식이 올바르지 않습니다.");
+            throw BusinessException.invalidInput("cursor", "형식이 올바르지 않습니다.", "Invalid format.");
         }
     }
 

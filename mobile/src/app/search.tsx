@@ -8,6 +8,7 @@ import { getHotPlaces, getVenues, type VenueSummary } from '@/api/venues';
 import { Touchable } from '@/components/Touchable';
 import { VenuePhoto } from '@/components/venue/VenuePhoto';
 import { venueMetaText } from '@/format/venue';
+import { useText } from '@/i18n';
 import { useRecentSearches } from '@/search/useRecentSearches';
 import { useVenueSearch } from '@/state/VenueSearch';
 import { colors, screenPadding, touchSize } from '@/theme';
@@ -24,6 +25,7 @@ const NEW_SIZE = 5;
  * - 검색을 누르면: 그 말로 지도 탭의 목록 · 핀을 거른다
  */
 export default function SearchScreen() {
+  const t = useText();
   const { keyword, setKeyword } = useVenueSearch();
   const [text, setText] = useState(keyword);
   const { recent, add, remove, clear } = useRecentSearches();
@@ -57,8 +59,8 @@ export default function SearchScreen() {
           <Feather name="search" size={16} color={colors.icon} />
           <TextInput
             autoFocus
-            accessibilityLabel="매장 검색"
-            placeholder="매장명, 동네, 업종 검색"
+            accessibilityLabel={t.search.label}
+            placeholder={t.search.placeholder}
             placeholderTextColor={colors.placeholder}
             value={text}
             onChangeText={setText}
@@ -67,27 +69,29 @@ export default function SearchScreen() {
             style={styles.input}
           />
           {!!text && (
-            <Touchable label="검색어 지우기" onPress={() => setText('')} style={styles.clear}>
+            <Touchable label={t.search.clear} onPress={() => setText('')} style={styles.clear}>
               <Feather name="x-circle" size={16} color={colors.placeholder} />
             </Touchable>
           )}
         </View>
-        <Touchable label="취소" onPress={() => router.back()} style={styles.cancel}>
-          <Text style={styles.cancelText}>취소</Text>
+        <Touchable label={t.search.cancel} onPress={() => router.back()} style={styles.cancel}>
+          <Text style={styles.cancelText}>{t.search.cancel}</Text>
         </Touchable>
       </View>
 
       {text.trim() ? (
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.results}>
-          <Touchable label={`${text.trim()} 지도에서 모두 보기`} onPress={() => search(text)} style={styles.searchAll}>
+          <Touchable label={t.search.showAllOnMap(text.trim())} onPress={() => search(text)} style={styles.searchAll}>
             <Feather name="map-pin" size={16} color={colors.ink} />
             <Text numberOfLines={1} style={styles.searchAllText}>
-              <Text style={styles.bold}>{text.trim()}</Text> 지도에서 모두 보기
+              {t.search.showAllBefore}
+              <Text style={styles.bold}>{text.trim()}</Text>
+              {t.search.showAllAfter}
             </Text>
             <Feather name="chevron-right" size={18} color={colors.muted} />
           </Touchable>
           {suggest.data?.venues.map((venue) => (
-            <Touchable key={venue.id} label={`${venue.name} 상세`} onPress={() => openVenue(venue)} style={styles.result}>
+            <Touchable key={venue.id} label={t.venue.details(venue.name)} onPress={() => openVenue(venue)} style={styles.result}>
               <VenuePhoto uri={venue.thumbnailUrl} style={styles.resultPhoto} iconSize={18} />
               <View style={styles.resultText}>
                 <Text numberOfLines={1} style={styles.resultName}>
@@ -100,7 +104,7 @@ export default function SearchScreen() {
             </Touchable>
           ))}
           {suggest.data && suggest.data.venues.length === 0 && !suggest.isPlaceholderData && (
-            <Text style={styles.empty}>맞는 매장이 없어요. 다른 말로 찾아 보세요.</Text>
+            <Text style={styles.empty}>{t.search.noResults}</Text>
           )}
         </ScrollView>
       ) : (
@@ -108,9 +112,9 @@ export default function SearchScreen() {
           {recent.length > 0 && (
             <View>
               <View style={styles.titleRow}>
-                <Text style={styles.title}>최근 검색어</Text>
-                <Touchable label="최근 검색어 모두 지우기" onPress={clear} style={styles.titleAction}>
-                  <Text style={styles.muted}>모두 지우기</Text>
+                <Text style={styles.title}>{t.search.recent}</Text>
+                <Touchable label={t.search.clearRecent} onPress={clear} style={styles.titleAction}>
+                  <Text style={styles.muted}>{t.search.clearAll}</Text>
                 </Touchable>
               </View>
               <ScrollView
@@ -120,10 +124,10 @@ export default function SearchScreen() {
                 contentContainerStyle={styles.recentRow}>
                 {recent.map((word) => (
                   <View key={word} style={styles.recent}>
-                    <Touchable label={`${word} 검색`} onPress={() => search(word)} style={styles.recentWord}>
+                    <Touchable label={t.search.searchWord(word)} onPress={() => search(word)} style={styles.recentWord}>
                       <Text style={styles.recentText}>{word}</Text>
                     </Touchable>
-                    <Touchable label={`${word} 지우기`} onPress={() => remove(word)} style={styles.recentRemove}>
+                    <Touchable label={t.search.removeWord(word)} onPress={() => remove(word)} style={styles.recentRemove}>
                       <Feather name="x" size={13} color={colors.muted} />
                     </Touchable>
                   </View>
@@ -141,6 +145,7 @@ export default function SearchScreen() {
 
 /** 새로 들어온 매장: 동그라미 사진 + 이름 두 줄 */
 function NewVenues() {
+  const t = useText();
   const newest = useQuery({
     queryKey: ['venues', 'newest', NEW_SIZE],
     queryFn: () => getVenues({ newest: true, size: NEW_SIZE }),
@@ -150,13 +155,13 @@ function NewVenues() {
   return (
     <View>
       <View style={styles.titleRow}>
-        <Text style={styles.title}>새로 들어온 매장</Text>
+        <Text style={styles.title}>{t.search.newVenues}</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.circleRow}>
         {newest.data.venues.map((venue) => (
           <Touchable
             key={venue.id}
-            label={`${venue.name} 상세`}
+            label={t.venue.details(venue.name)}
             onPress={() => router.push(`/venues/${venue.id}`)}
             style={styles.circleItem}>
             <VenuePhoto uri={venue.thumbnailUrl} style={styles.circle} iconSize={22} />
@@ -175,6 +180,7 @@ function NewVenues() {
  * 두 줄로 나누고 왼쪽 줄부터 위에서 아래로 1, 2, 3 …
  */
 function HotRanking() {
+  const t = useText().search;
   const hot = useQuery({ queryKey: ['venues', 'hot-places', null], queryFn: () => getHotPlaces() });
   const places = hot.data?.places ?? [];
   if (!places.length) return null;
@@ -186,8 +192,8 @@ function HotRanking() {
   return (
     <View>
       <View style={styles.titleRow}>
-        <Text style={styles.title}>이달의 밤플</Text>
-        <Text style={styles.muted}>{month}월 세이브 기준</Text>
+        <Text style={styles.title}>{t.hotTitle}</Text>
+        <Text style={styles.muted}>{t.hotBasis(month)}</Text>
       </View>
       <View style={styles.rankColumns}>
         {columns.map((column, i) => (
@@ -195,7 +201,7 @@ function HotRanking() {
             {column.map((place) => (
               <Touchable
                 key={place.venue.id}
-                label={`${place.rank}위 ${place.venue.name} 상세`}
+                label={t.hotItem(place.rank, place.venue.name)}
                 onPress={() => router.push(`/venues/${place.venue.id}`)}
                 style={styles.rankItem}>
                 <Text style={styles.rankNumber}>{place.rank}</Text>

@@ -2,10 +2,7 @@ import type { VenueCategory, VenueSummary } from '@/api/venues';
 
 export type SavedSort = 'recent' | 'name';
 
-export const SAVED_SORTS: { sort: SavedSort; label: string }[] = [
-  { sort: 'recent', label: '최근 저장순' },
-  { sort: 'name', label: '이름순' },
-];
+export const SAVED_SORTS: SavedSort[] = ['recent', 'name'];
 
 type Filter = { category: VenueCategory | null; keyword: string; sort: SavedSort };
 

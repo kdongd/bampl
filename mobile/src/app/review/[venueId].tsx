@@ -23,6 +23,7 @@ import { IconMessage } from '@/components/IconMessage';
 import { ErrorView, LoadingView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { canSubmitReview, QUESTION_FIELDS, reviewDraft, toggleAnswer, toggleTag } from '@/format/review';
+import { useText } from '@/i18n';
 import { useAuth } from '@/state/Auth';
 import { colors, screenPadding } from '@/theme';
 
@@ -32,6 +33,7 @@ const STARS = [1, 2, 3, 4, 5];
 export default function ReviewScreen() {
   const { venueId } = useLocalSearchParams<{ venueId: string }>();
   const id = Number(venueId);
+  const t = useText().review;
   const { ready, signedIn, openLogin } = useAuth();
   const options = useQuery({ queryKey: REVIEW_OPTIONS_KEY, queryFn: getReviewOptions, staleTime: Infinity });
   const reviews = useQuery({
@@ -49,11 +51,11 @@ export default function ReviewScreen() {
   if (ready && !signedIn) {
     return (
       <View style={styles.screen}>
-        <BackHeader title="리뷰 쓰기" />
+        <BackHeader title={t.write} />
         <IconMessage
           icon="edit-3"
-          message="로그인하면 리뷰를 남길 수 있어요."
-          action={{ label: '로그인 · 회원가입', onPress: () => openLogin(`/review/${id}`) }}
+          message={t.signInPrompt}
+          action={{ label: t.signIn, onPress: () => openLogin(`/review/${id}`) }}
         />
       </View>
     );
@@ -70,10 +72,10 @@ export default function ReviewScreen() {
   }
   return (
     <View style={styles.screen}>
-      <BackHeader title="리뷰 쓰기" />
+      <BackHeader title={t.write} />
       {options.isError || reviews.isError ? (
         <ErrorView
-          message="리뷰 화면을 불러오지 못했어요."
+          message={t.loadError}
           onRetry={() => void Promise.all([options.refetch(), reviews.refetch()])}
         />
       ) : (
@@ -86,6 +88,7 @@ export default function ReviewScreen() {
 type FormProps = { venueId: number; venueName: string | undefined; options: ReviewOptions; myReview: MyReview | null };
 
 function ReviewForm({ venueId, venueName, options, myReview }: FormProps) {
+  const t = useText().review;
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<ReviewInput>(() => reviewDraft(myReview));
@@ -94,7 +97,7 @@ function ReviewForm({ venueId, venueName, options, myReview }: FormProps) {
 
   const pickTag = (tag: string) => {
     const tags = toggleTag(draft.tags, tag, options.maxTags);
-    if (!tags) return setMessage(`태그는 ${options.maxTags}개까지 고를 수 있어요.`);
+    if (!tags) return setMessage(t.maxTags(options.maxTags));
     setMessage('');
     setDraft({ ...draft, tags });
   };
@@ -112,19 +115,19 @@ function ReviewForm({ venueId, venueName, options, myReview }: FormProps) {
       await writeReview(venueId, draft);
       await done();
     } catch {
-      setMessage('저장하지 못했어요. 다시 시도해 주세요.');
+      setMessage(t.saveError);
       setBusy(false);
     }
   };
 
   const remove = async () => {
-    if (!(await confirm('리뷰를 지울까요?', '지운 리뷰는 되돌릴 수 없어요.', '지우기'))) return;
+    if (!(await confirm(t.deleteTitle, t.deleteMessage, t.deleteConfirm))) return;
     setBusy(true);
     try {
       await deleteReview(venueId);
       await done();
     } catch {
-      setMessage('지우지 못했어요. 다시 시도해 주세요.');
+      setMessage(t.deleteError);
       setBusy(false);
     }
   };
@@ -132,27 +135,27 @@ function ReviewForm({ venueId, venueName, options, myReview }: FormProps) {
   const ready = canSubmitReview(draft);
   return (
     <View style={styles.screen}>
-      <BackHeader title={myReview ? '리뷰 고치기' : '리뷰 쓰기'} />
+      <BackHeader title={myReview ? t.edit : t.write} />
       <ScrollView contentContainerStyle={styles.content}>
         {!!venueName && <Text style={styles.venue}>{venueName}</Text>}
 
-        <Section title="별점" required>
+        <Section title={t.rating} required>
           <View style={styles.stars}>
             {STARS.map((star) => (
               <Touchable
                 key={star}
-                label={`별점 ${star}점`}
+                label={t.stars(star)}
                 selected={draft.rating === star}
                 onPress={() => setDraft({ ...draft, rating: star })}
                 style={styles.star}>
                 <Text style={[styles.starText, star <= draft.rating && styles.starOn]}>★</Text>
               </Touchable>
             ))}
-            {draft.rating > 0 && <Text style={styles.score}>{draft.rating}점</Text>}
+            {draft.rating > 0 && <Text style={styles.score}>{t.score(draft.rating)}</Text>}
           </View>
         </Section>
 
-        <Section title="이런 점이 좋았어요" required hint={`${draft.tags.length} / ${options.maxTags}`}>
+        <Section title={t.liked} required hint={`${draft.tags.length} / ${options.maxTags}`}>
           {options.tagGroups.map((group) => (
             <View key={group.value} style={styles.group}>
               <Text style={styles.groupLabel}>{group.label}</Text>
@@ -186,9 +189,9 @@ function ReviewForm({ venueId, venueName, options, myReview }: FormProps) {
         ))}
 
         {myReview && (
-          <Touchable label="리뷰 지우기" disabled={busy} onPress={remove} style={styles.delete}>
+          <Touchable label={t.delete} disabled={busy} onPress={remove} style={styles.delete}>
             <Feather name="trash-2" size={15} color={colors.muted} />
-            <Text style={styles.deleteText}>리뷰 지우기</Text>
+            <Text style={styles.deleteText}>{t.delete}</Text>
           </Touchable>
         )}
       </ScrollView>
@@ -200,11 +203,11 @@ function ReviewForm({ venueId, venueName, options, myReview }: FormProps) {
           </Text>
         )}
         <Touchable
-          label={myReview ? '고친 리뷰 저장' : '리뷰 올리기'}
+          label={myReview ? t.saveEdit : t.post}
           disabled={!ready || busy}
           onPress={submit}
           style={[styles.submit, (!ready || busy) && styles.submitOff]}>
-          <Text style={styles.submitText}>{myReview ? '저장' : '리뷰 올리기'}</Text>
+          <Text style={styles.submitText}>{myReview ? t.save : t.post}</Text>
         </Touchable>
       </View>
     </View>
@@ -222,12 +225,13 @@ function Section({
   hint?: string;
   children: ReactNode;
 }) {
+  const t = useText().review;
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>
           {title}
-          {!required && <Text style={styles.optional}> (선택)</Text>}
+          {!required && <Text style={styles.optional}>{t.optional}</Text>}
         </Text>
         {hint && <Text style={styles.hint}>{hint}</Text>}
       </View>

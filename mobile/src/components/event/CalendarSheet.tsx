@@ -7,11 +7,11 @@ import { getEventDates, type EventCategory } from '@/api/events';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Touchable } from '@/components/Touchable';
 import { addMonths, monthGrid, monthOf, monthRange, monthTitle, shortDateText, type Month } from '@/format/event';
+import { useText } from '@/i18n';
 import { colors, touchSize } from '@/theme';
 
 /** 앞으로 몇 달까지 넘겨 볼 수 있는지 */
 const MONTHS_AHEAD = 6;
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 type Props = {
   open: boolean;
@@ -27,6 +27,7 @@ type Props = {
 
 /** 오른쪽 위 달력 아이콘으로 여는 월간 달력. 행사가 있는 날 아래에 점 */
 export function CalendarSheet({ open, today, selected, category, neighborhoodId, onPick, onClose }: Props) {
+  const t = useText().event;
   const thisMonth = monthOf(today);
   const [month, setMonth] = useState<Month>(monthOf(selected ?? today));
   const [wasOpen, setWasOpen] = useState(open);
@@ -48,21 +49,21 @@ export function CalendarSheet({ open, today, selected, category, neighborhoodId,
   const canNext = month < addMonths(thisMonth, MONTHS_AHEAD);
 
   return (
-    <BottomSheet open={open} title="날짜 고르기" onClose={onClose}>
+    <BottomSheet open={open} title={t.calendar.title} onClose={onClose}>
       <View style={styles.nav}>
-        <Touchable label="이전 달" disabled={!canPrev} onPress={() => setMonth(addMonths(month, -1))} style={styles.arrow}>
+        <Touchable label={t.calendar.prev} disabled={!canPrev} onPress={() => setMonth(addMonths(month, -1))} style={styles.arrow}>
           <Feather name="chevron-left" size={22} color={canPrev ? colors.ink : colors.placeholder} />
         </Touchable>
         <Text accessibilityRole="header" style={styles.month}>
-          {monthTitle(month)}
+          {monthTitle(month, t)}
         </Text>
-        <Touchable label="다음 달" disabled={!canNext} onPress={() => setMonth(addMonths(month, 1))} style={styles.arrow}>
+        <Touchable label={t.calendar.next} disabled={!canNext} onPress={() => setMonth(addMonths(month, 1))} style={styles.arrow}>
           <Feather name="chevron-right" size={22} color={canNext ? colors.ink : colors.placeholder} />
         </Touchable>
       </View>
 
       <View style={styles.week}>
-        {WEEKDAYS.map((day) => (
+        {t.weekdays.map((day) => (
           <Text key={day} style={styles.weekday}>
             {day}
           </Text>
@@ -79,7 +80,7 @@ export function CalendarSheet({ open, today, selected, category, neighborhoodId,
             return (
               <Touchable
                 key={date}
-                label={`${shortDateText(date)}${isToday ? ' 오늘' : ''}${hasEvents ? ', 행사 있음' : ''}`}
+                label={`${shortDateText(date, t)}${isToday ? t.calendar.today : ''}${hasEvents ? t.calendar.hasEvents : ''}`}
                 selected={isSelected}
                 disabled={past}
                 onPress={() => onPick(date)}

@@ -4,18 +4,20 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { VenueSummary } from '@/api/venues';
 import { Touchable } from '@/components/Touchable';
 import { mainPriceText, openStatusText, venueMetaText } from '@/format/venue';
+import { useText } from '@/i18n';
 import { colors } from '@/theme';
 
 import { VenuePhoto } from './VenuePhoto';
 
 /** 목록 한 줄: 대표 사진 · 업종 · 동네 · 이름 · 가격 · 영업 상태 */
 export function VenueRow({ venue }: { venue: VenueSummary }) {
-  const status = openStatusText(venue.openStatus);
+  const t = useText().venue;
+  const status = openStatusText(t.format, venue.openStatus);
   const isOpen = venue.openStatus?.status === 'OPEN';
 
   return (
     <Touchable
-      label={`${venue.name} 상세`}
+      label={t.details(venue.name)}
       onPress={() => router.push(`/venues/${venue.id}`)}
       style={styles.row}>
       <VenuePhoto uri={venue.thumbnailUrl} style={styles.thumb} />
@@ -27,7 +29,7 @@ export function VenueRow({ venue }: { venue: VenueSummary }) {
           {venue.name}
         </Text>
         <Text numberOfLines={1} style={styles.price}>
-          {mainPriceText(venue.prices)}
+          {mainPriceText(t.format, venue.prices)}
         </Text>
         {status && (
           <Text numberOfLines={1} style={[styles.status, isOpen && styles.open]}>

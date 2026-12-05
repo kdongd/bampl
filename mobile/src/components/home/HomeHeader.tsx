@@ -1,33 +1,43 @@
 import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { SearchButton } from '@/components/SearchButton';
 import { Touchable } from '@/components/Touchable';
+import { setLanguage, useLanguage, useText } from '@/i18n';
 import { colors, headerGradient, screenPadding, touchSize } from '@/theme';
 
 type Props = {
   onOpenMenu: () => void;
   onOpenNotifications: () => void;
-  onOpenSaved: () => void;
 };
 
-/** 홈 맨 위: 왼쪽 검색칸(누르면 검색 화면), 오른쪽 메뉴 · 알림 · 세이브 묶음 (로고 없음) */
-export function HomeHeader({ onOpenMenu, onOpenNotifications, onOpenSaved }: Props) {
+/** 홈 맨 위: 왼쪽 검색칸(누르면 검색 화면), 오른쪽 언어 · 알림 · 메뉴 묶음 (로고 없음) */
+export function HomeHeader({ onOpenMenu, onOpenNotifications }: Props) {
+  const t = useText().home;
+  const language = useLanguage();
   return (
     <View style={styles.header}>
       <SearchButton style={styles.search} />
 
       <View style={styles.actions}>
         <LinearGradient pointerEvents="none" colors={headerGradient} style={StyleSheet.absoluteFill} />
-        <Touchable label="전체 메뉴" onPress={onOpenMenu} style={styles.action}>
-          <SimpleLineIcons name="menu" size={19} color={colors.icon} />
+        {/* 지금 언어가 진하게, 누르면 다른 언어로 */}
+        <Touchable
+          label={t.language}
+          onPress={() => setLanguage(language === 'ko' ? 'en' : 'ko')}
+          style={styles.action}>
+          <Text style={styles.language}>
+            <Text style={language === 'ko' ? styles.languageOn : undefined}>KR</Text>
+            {' / '}
+            <Text style={language === 'en' ? styles.languageOn : undefined}>EN</Text>
+          </Text>
         </Touchable>
-        <Touchable label="알림" onPress={onOpenNotifications} style={styles.action}>
+        <Touchable label={t.notifications} onPress={onOpenNotifications} style={styles.action}>
           <SimpleLineIcons name="bell" size={22} color={colors.icon} />
         </Touchable>
-        <Touchable label="세이브 목록 보기" onPress={onOpenSaved} style={styles.action}>
-          <SimpleLineIcons name="heart" size={20} color={colors.icon} />
+        <Touchable label={t.menu} onPress={onOpenMenu} style={styles.action}>
+          <SimpleLineIcons name="menu" size={19} color={colors.icon} />
         </Touchable>
       </View>
     </View>
@@ -55,4 +65,6 @@ const styles = StyleSheet.create({
   search: { flex: 1, minWidth: 0 },
   actions: { ...pill, width: '41.3%', minWidth: 132 },
   action: { flex: 1, minHeight: touchSize, alignItems: 'center', justifyContent: 'center' },
+  language: { fontSize: 11, fontWeight: '500', letterSpacing: 0.2, color: colors.muted },
+  languageOn: { fontWeight: '800', color: colors.icon },
 });

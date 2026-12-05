@@ -9,9 +9,9 @@ import { BackHeader } from '@/components/Headers';
 import { Avatar } from '@/components/my/Avatar';
 import { LoadingView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
-import { PROVIDER_NAMES } from '@/format/account';
 import { useProfileImage } from '@/hooks/useProfileImage';
 import { useSocialAccounts } from '@/hooks/useSocialAccounts';
+import { useText } from '@/i18n';
 import { useAuth } from '@/state/Auth';
 import { colors, screenPadding, typography } from '@/theme';
 
@@ -29,6 +29,8 @@ export default function ProfileScreen() {
   const photo = useProfileImage();
   const social = useSocialAccounts(me);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const account = useText().account;
+  const t = account.profile;
 
   // 시트가 닫히는 중에 앨범 창을 띄우면 iOS가 무시해서, 닫히는 움직임이 끝난 뒤에 실행한다
   const choose = (action: () => Promise<void>) => {
@@ -38,13 +40,13 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.screen}>
-      <BackHeader title="프로필 관리" />
+      <BackHeader title={t.title} />
       {!me ? (
         <LoadingView />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
           <Touchable
-            label="프로필 사진 편집"
+            label={t.editPhoto}
             disabled={photo.busy}
             onPress={() => setSheetOpen(true)}
             style={styles.avatar}>
@@ -53,7 +55,7 @@ export default function ProfileScreen() {
               {photo.busy ? (
                 <ActivityIndicator size="small" color={colors.onAccent} />
               ) : (
-                <Text style={styles.editText}>편집</Text>
+                <Text style={styles.editText}>{t.edit}</Text>
               )}
             </View>
           </Touchable>
@@ -64,34 +66,34 @@ export default function ProfileScreen() {
           )}
 
           <Text accessibilityRole="header" style={[typography.sectionTitle, styles.title]}>
-            프로필 정보
+            {t.info}
           </Text>
           <Row
-            label="닉네임"
-            value={me.nickname ?? '정해 주세요'}
+            label={t.nickname}
+            value={me.nickname ?? t.nicknameEmpty}
             placeholder={!me.nickname}
             onPress={() => router.push('/profile/nickname')}
           />
 
           <Text accessibilityRole="header" style={[typography.sectionTitle, styles.title]}>
-            계정 정보
+            {t.account}
           </Text>
-          <Row label="이메일" value={me.email ?? '없음'} />
-          <Row label="이메일 로그인" value={me.hasPassword ? '사용 중' : '사용 안 함'} />
+          <Row label={account.email} value={me.email ?? account.none} />
+          <Row label={t.emailLogin} value={me.hasPassword ? t.inUse : t.notInUse} />
 
           <Text accessibilityRole="header" style={[typography.sectionTitle, styles.title]}>
-            연결된 계정
+            {t.linkedAccounts}
           </Text>
           {PROVIDERS.map((provider) => {
             const linked = me.providers.includes(provider);
             return (
               <Row
                 key={provider}
-                label={PROVIDER_NAMES[provider]}
-                value={linked ? '연결됨' : '연결 안 됨'}
+                label={account.providers[provider]}
+                value={linked ? t.linked : t.notLinked}
                 placeholder={!linked}
                 action={{
-                  label: linked ? '해제' : '연결',
+                  label: linked ? t.unlink : t.link,
                   busy: social.busy === provider,
                   disabled: social.busy !== null,
                   onPress: () => void (linked ? social.disconnect(provider) : social.connect(provider)),
@@ -107,10 +109,10 @@ export default function ProfileScreen() {
         </ScrollView>
       )}
 
-      <BottomSheet open={sheetOpen} title="프로필 사진" onClose={() => setSheetOpen(false)}>
-        <SheetOption label="앨범에서 고르기" selected={false} onPress={() => choose(photo.pickFromLibrary)} />
+      <BottomSheet open={sheetOpen} title={t.photo} onClose={() => setSheetOpen(false)}>
+        <SheetOption label={t.pickFromLibrary} selected={false} onPress={() => choose(photo.pickFromLibrary)} />
         {me?.profileImageUrl && (
-          <SheetOption label="기본 이미지로 바꾸기" selected={false} onPress={() => choose(photo.resetToDefault)} />
+          <SheetOption label={t.resetPhoto} selected={false} onPress={() => choose(photo.resetToDefault)} />
         )}
       </BottomSheet>
     </View>

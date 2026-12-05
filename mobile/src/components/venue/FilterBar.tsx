@@ -6,9 +6,10 @@ import { CATEGORIES, getNeighborhoods } from '@/api/venues';
 import { BottomSheet, SheetOption } from '@/components/BottomSheet';
 import { Chip } from '@/components/Chip';
 import type { MyLocation } from '@/hooks/useMyLocation';
+import { useText } from '@/i18n';
 import { screenPadding } from '@/theme';
 
-import { BUDGETS, budgetLabel, type VenueFilters } from './filters';
+import { BUDGETS, type VenueFilters } from './filters';
 
 type Props = {
   filters: VenueFilters;
@@ -23,11 +24,12 @@ type SheetKind = 'neighborhood' | 'category' | 'budget' | null;
 
 /** 필터 칩 줄: 가까운 순 · 영업 중 · 동네 · 업종 · 예산 */
 export function FilterBar({ filters, onChange, location, onToggleLocation, hideCategory }: Props) {
+  const t = useText().venue;
   const [sheet, setSheet] = useState<SheetKind>(null);
   const neighborhoods = useQuery({ queryKey: ['neighborhoods'], queryFn: getNeighborhoods, staleTime: Infinity });
 
   const neighborhoodName = neighborhoods.data?.find((n) => n.id === filters.neighborhoodId)?.name;
-  const categoryName = CATEGORIES.find((c) => c.category === filters.category)?.label;
+  const categoryName = filters.category ? t.category[filters.category] : undefined;
   const set = (patch: Partial<VenueFilters>) => {
     onChange({ ...filters, ...patch });
     setSheet(null);
@@ -41,42 +43,42 @@ export function FilterBar({ filters, onChange, location, onToggleLocation, hideC
         style={styles.scroll}
         contentContainerStyle={styles.row}>
         <Chip
-          label={location.state === 'loading' ? '위치 찾는 중' : '가까운 순'}
+          label={location.state === 'loading' ? t.filter.locating : t.filter.nearby}
           icon="navigation"
           selected={location.state === 'on'}
           onPress={onToggleLocation}
         />
-        <Chip label="영업 중" selected={filters.openNow} onPress={() => onChange({ ...filters, openNow: !filters.openNow })} />
-        <Chip label={neighborhoodName ?? '동네'} selected={!!neighborhoodName} more onPress={() => setSheet('neighborhood')} />
+        <Chip label={t.filter.openNow} selected={filters.openNow} onPress={() => onChange({ ...filters, openNow: !filters.openNow })} />
+        <Chip label={neighborhoodName ?? t.filter.neighborhood} selected={!!neighborhoodName} more onPress={() => setSheet('neighborhood')} />
         {!hideCategory && (
-          <Chip label={categoryName ?? '업종'} selected={!!categoryName} more onPress={() => setSheet('category')} />
+          <Chip label={categoryName ?? t.filter.category} selected={!!categoryName} more onPress={() => setSheet('category')} />
         )}
         <Chip
-          label={filters.budget ? budgetLabel(filters.budget) : '예산'}
+          label={filters.budget ? t.filter.budgetUpTo(filters.budget) : t.filter.budget}
           selected={!!filters.budget}
           more
           onPress={() => setSheet('budget')}
         />
       </ScrollView>
 
-      <BottomSheet open={sheet === 'neighborhood'} title="동네" onClose={() => setSheet(null)}>
-        <SheetOption label="전체" selected={filters.neighborhoodId === null} onPress={() => set({ neighborhoodId: null })} />
+      <BottomSheet open={sheet === 'neighborhood'} title={t.filter.neighborhood} onClose={() => setSheet(null)}>
+        <SheetOption label={t.filter.all} selected={filters.neighborhoodId === null} onPress={() => set({ neighborhoodId: null })} />
         {neighborhoods.data?.map((n) => (
           <SheetOption key={n.id} label={n.name} selected={filters.neighborhoodId === n.id} onPress={() => set({ neighborhoodId: n.id })} />
         ))}
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'category'} title="업종" onClose={() => setSheet(null)}>
-        <SheetOption label="전체" selected={filters.category === null} onPress={() => set({ category: null })} />
+      <BottomSheet open={sheet === 'category'} title={t.filter.category} onClose={() => setSheet(null)}>
+        <SheetOption label={t.filter.all} selected={filters.category === null} onPress={() => set({ category: null })} />
         {CATEGORIES.map((c) => (
-          <SheetOption key={c.category} label={c.label} selected={filters.category === c.category} onPress={() => set({ category: c.category })} />
+          <SheetOption key={c.category} label={t.category[c.category]} selected={filters.category === c.category} onPress={() => set({ category: c.category })} />
         ))}
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'budget'} title="예산 (가장 싼 메뉴 기준)" onClose={() => setSheet(null)}>
-        <SheetOption label="전체" selected={filters.budget === null} onPress={() => set({ budget: null })} />
+      <BottomSheet open={sheet === 'budget'} title={t.filter.budgetSheet} onClose={() => setSheet(null)}>
+        <SheetOption label={t.filter.all} selected={filters.budget === null} onPress={() => set({ budget: null })} />
         {BUDGETS.map((budget) => (
-          <SheetOption key={budget} label={budgetLabel(budget)} selected={filters.budget === budget} onPress={() => set({ budget })} />
+          <SheetOption key={budget} label={t.filter.budgetUpTo(budget)} selected={filters.budget === budget} onPress={() => set({ budget })} />
         ))}
       </BottomSheet>
     </>

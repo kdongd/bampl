@@ -21,6 +21,7 @@ import kr.bampl.auth.service.EmailCodeService;
 import kr.bampl.auth.service.SocialLoginService;
 import kr.bampl.auth.service.TokenService;
 import kr.bampl.global.exception.BusinessException;
+import kr.bampl.global.i18n.Language;
 import kr.bampl.global.security.CurrentUser;
 import kr.bampl.user.entity.SocialProvider;
 import lombok.RequiredArgsConstructor;
@@ -104,7 +105,8 @@ public class AuthController {
                 .map(location -> ResponseEntity.status(HttpStatus.SEE_OTHER).location(URI.create(location)).<String>build())
                 .orElseGet(() -> ResponseEntity.badRequest()
                         .contentType(new MediaType(MediaType.TEXT_PLAIN, java.nio.charset.StandardCharsets.UTF_8))
-                        .body("로그인 시간이 지났어요. 앱에서 다시 시도해 주세요."));
+                        .body(Language.pick("로그인 시간이 지났어요. 앱에서 다시 시도해 주세요.",
+                                "Login timed out. Please try again in the app.")));
     }
 
     @Operation(summary = "소셜 로그인 마치기", description = "일회용 코드 → 토큰. 같은 이메일 회원이 있으면 409 LINK_REQUIRED")
@@ -121,6 +123,7 @@ public class AuthController {
 
     static SocialProvider toProvider(String value) {
         return SocialProvider.fromPath(value)
-                .orElseThrow(() -> BusinessException.invalidInput("provider", "google · kakao · naver 중 하나여야 합니다."));
+                .orElseThrow(() -> BusinessException.invalidInput("provider", "google · kakao · naver 중 하나여야 합니다.",
+                        "Must be one of google, kakao or naver."));
     }
 }

@@ -65,7 +65,7 @@ public record VenueSearchCondition(
     }
 
     @Schema(hidden = true)
-    @AssertTrue(message = "지도 범위는 south, north, west, east를 모두 보내야 합니다.")
+    @AssertTrue(message = "{validation.bounds}")
     public boolean isBoundsComplete() {
         return !hasBounds() || Stream.of(south, north, west, east).allMatch(Objects::nonNull);
     }
@@ -76,7 +76,7 @@ public record VenueSearchCondition(
     }
 
     @Schema(hidden = true)
-    @AssertTrue(message = "내 위치는 latitude, longitude를 함께 보내야 합니다.")
+    @AssertTrue(message = "{validation.location}")
     public boolean isLocationComplete() {
         return (latitude == null) == (longitude == null);
     }

@@ -43,15 +43,14 @@ public class ReviewService {
     static final int FEATURE_PERCENT = 30;
     static final int FEATURE_MIN_COUNT = 3;
 
-    private static final ReviewOptionsResponse OPTIONS = ReviewOptionsResponse.create(Review.MAX_TAGS);
-
     private final ReviewRepository reviewRepository;
     private final ReviewStatsRepository statsRepository;
     private final VenueRepository venueRepository;
     private final UserService userService;
 
+    /** 글자가 요청 언어마다 달라서 매번 만든다 (태그 31개라 가볍다) */
     public ReviewOptionsResponse getOptions() {
-        return OPTIONS;
+        return ReviewOptionsResponse.create(Review.MAX_TAGS);
     }
 
     /** 처음이면 새로 쓰고, 이미 썼으면 고친다 */

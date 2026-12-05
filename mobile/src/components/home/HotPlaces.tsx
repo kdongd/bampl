@@ -3,22 +3,24 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { HotPlace, VenueSummary } from '@/api/venues';
 import { Touchable } from '@/components/Touchable';
+import { useText, type Text as TextGroups } from '@/i18n';
 import { VenuePhoto } from '@/components/venue/VenuePhoto';
 import { colors, screenPadding } from '@/theme';
 
-const metaText = (place: HotPlace) =>
-  `${place.venue.neighborhood.name} · ${place.venue.categoryLabel} · 이번 달 세이브 ${place.monthlySaves}`;
+const metaText = (place: HotPlace, t: TextGroups['home']) =>
+  `${place.venue.neighborhood.name} · ${place.venue.categoryLabel} · ${t.monthlySaves(place.monthlySaves)}`;
 
 type Row = { venue: VenueSummary; meta: string; rank?: number };
 
 /** 매장 한 줄씩: (순위) · 사진 · 이름 · 설명. 홈 메인 아래 칸이 쓴다 */
 function VenueRows({ rows }: { rows: Row[] }) {
+  const t = useText().home;
   return (
     <View style={styles.list}>
       {rows.map(({ venue, meta, rank }) => (
         <Touchable
           key={venue.id}
-          label={`${rank ? `${rank}위 ` : ''}${venue.name} 상세`}
+          label={t.detail(`${rank ? `${t.rank(rank)} ` : ''}${venue.name}`)}
           onPress={() => router.push(`/venues/${venue.id}`)}
           style={styles.row}>
           {rank !== undefined && <Text style={styles.rank}>{rank}</Text>}
@@ -39,7 +41,8 @@ function VenueRows({ rows }: { rows: Row[] }) {
 
 /** 이달의 밤플 순위 줄 (추천 탭 아래 칸) */
 export function HotPlaceList({ places }: { places: HotPlace[] }) {
-  return <VenueRows rows={places.map((place) => ({ venue: place.venue, meta: metaText(place), rank: place.rank }))} />;
+  const t = useText().home;
+  return <VenueRows rows={places.map((place) => ({ venue: place.venue, meta: metaText(place, t), rank: place.rank }))} />;
 }
 
 /**

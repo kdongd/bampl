@@ -15,6 +15,9 @@ spring:
       hibernate:
         # 목록에서 매장마다 가격·분위기를 따로 조회하지 않고, 최대 100개씩 묶어서 가져온다 (N+1 방지)
         default_batch_fetch_size: 100
+  messages:
+    # 컴퓨터 언어(영어 맥 등)로 떨어지지 않고, 영어가 아니면 기본(한국어) 파일을 쓴다
+    fallback-to-system-locale: false
   servlet:
     multipart:
       # 프로필 사진: 앱이 줄여서 올리므로 5MB면 넉넉하다

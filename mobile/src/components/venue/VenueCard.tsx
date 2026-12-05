@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { VenueSummary } from '@/api/venues';
 import { Touchable } from '@/components/Touchable';
 import { mainPriceText, openStatusText, venueMetaText } from '@/format/venue';
+import { useText } from '@/i18n';
 import { useVenueSave } from '@/hooks/useVenueSave';
 import { colors } from '@/theme';
 
@@ -20,13 +21,14 @@ type Props = {
 /** 2열 목록 칸: 큰 정사각형 사진(오른쪽 위 세이브) · 업종 · 동네 · 이름 · 가격 · 영업 상태 */
 export function VenueCard({ venue, badge, width }: Props) {
   const { saved, toggleSave } = useVenueSave(venue);
-  const status = openStatusText(venue.openStatus);
+  const t = useText().venue;
+  const status = openStatusText(t.format, venue.openStatus);
   const isOpen = venue.openStatus?.status === 'OPEN';
 
   // 세이브 버튼은 카드(누르면 상세) 안에 넣지 않고 위에 겹친다 — 버튼 안에 버튼을 두지 않으려고
   return (
     <View style={{ width }}>
-      <Touchable label={`${venue.name} 상세`} onPress={() => router.push(`/venues/${venue.id}`)}>
+      <Touchable label={t.details(venue.name)} onPress={() => router.push(`/venues/${venue.id}`)}>
         <VenuePhoto uri={venue.thumbnailUrl} style={styles.photo} iconSize={28} />
         {badge && (
           <View style={styles.badge}>
@@ -41,7 +43,7 @@ export function VenueCard({ venue, badge, width }: Props) {
             {venue.name}
           </Text>
           <Text numberOfLines={1} style={styles.price}>
-            {mainPriceText(venue.prices)}
+            {mainPriceText(t.format, venue.prices)}
           </Text>
           {status && (
             <Text numberOfLines={1} style={[styles.status, isOpen && styles.open]}>
@@ -51,7 +53,7 @@ export function VenueCard({ venue, badge, width }: Props) {
         </View>
       </Touchable>
       <Touchable
-        label={saved ? `${venue.name} 세이브 취소` : `${venue.name} 세이브`}
+        label={saved ? t.unsaveVenue(venue.name) : t.saveVenue(venue.name)}
         selected={saved}
         onPress={toggleSave}
         style={styles.save}>

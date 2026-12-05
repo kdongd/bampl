@@ -5,7 +5,7 @@ export type MyLocation =
   | { state: 'off' }
   | { state: 'loading' }
   | { state: 'on'; latitude: number; longitude: number }
-  | { state: 'failed'; message: string };
+  | { state: 'failed'; reason: 'denied' | 'error' };
 
 /**
  * 내 위치 켜기 · 끄기. 켤 때만 권한을 묻는다 (앱을 열자마자 묻지 않는다).
@@ -19,13 +19,13 @@ export function useMyLocation() {
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) {
-        setLocation({ state: 'failed', message: '위치 권한을 허용하면 가까운 순으로 볼 수 있어요.' });
+        setLocation({ state: 'failed', reason: 'denied' });
         return;
       }
       const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       setLocation({ state: 'on', latitude: coords.latitude, longitude: coords.longitude });
     } catch {
-      setLocation({ state: 'failed', message: '지금 위치를 가져오지 못했어요.' });
+      setLocation({ state: 'failed', reason: 'error' });
     }
   }, []);
 

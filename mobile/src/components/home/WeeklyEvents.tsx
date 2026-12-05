@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { EventOccurrence } from '@/api/events';
 import { Touchable } from '@/components/Touchable';
+import { useText } from '@/i18n';
 import { VenuePhoto } from '@/components/venue/VenuePhoto';
 import { featuredDateText } from '@/format/event';
 import { colors, photoShade, screenPadding } from '@/theme';
@@ -17,12 +18,13 @@ const POSTER_RATIO = 4 / 3;
  * 포스터 위 아래쪽에 날짜 · 시작 시각, 포스터 밑에 종류 · 제목 · 동네와 장소.
  */
 export function WeeklyEvents({ events }: { events: EventOccurrence[] }) {
+  const t = useText().home;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
       {events.map((event) => (
         <Touchable
           key={`${event.eventId}-${event.startsAt}`}
-          label={`${event.title}, ${featuredDateText(event.startsAt)}, ${event.place.name} 상세`}
+          label={t.detail(`${event.title}, ${featuredDateText(event.startsAt)}, ${event.place.name}`)}
           onPress={() => router.push(`/events/${event.eventId}`)}
           style={styles.card}>
           <View style={styles.poster}>

@@ -55,10 +55,11 @@ public class EventService {
         LocalDate from = condition.from() == null ? today : condition.from();
         LocalDate to = condition.to() == null ? from.plusDays(DEFAULT_DAYS - 1) : condition.to();
         if (to.isBefore(from)) {
-            throw BusinessException.invalidInput("to", "from보다 앞설 수 없습니다.");
+            throw BusinessException.invalidInput("to", "from보다 앞설 수 없습니다.", "Must not be before from.");
         }
         if (ChronoUnit.DAYS.between(from, to) >= MAX_DAYS) {
-            throw BusinessException.invalidInput("to", "날짜 범위는 최대 " + MAX_DAYS + "일입니다.");
+            throw BusinessException.invalidInput("to", "날짜 범위는 최대 " + MAX_DAYS + "일입니다.",
+                    "The date range can be at most " + MAX_DAYS + " days.");
         }
         EventCursor after = cursor == null ? null : decode(cursor);
 
@@ -136,7 +137,7 @@ public class EventService {
         try {
             return EventCursor.decode(cursor);
         } catch (IllegalArgumentException e) {
-            throw BusinessException.invalidInput("cursor", "올바르지 않은 커서입니다.");
+            throw BusinessException.invalidInput("cursor", "올바르지 않은 커서입니다.", "Invalid cursor.");
         }
     }
 

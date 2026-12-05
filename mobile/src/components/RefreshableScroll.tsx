@@ -7,6 +7,7 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 
+import { useText } from '@/i18n';
 import { colors } from '@/theme';
 
 type Props = ComponentProps<typeof ScrollView> & {
@@ -22,6 +23,7 @@ const PULL_DISTANCE = 72;
  * 앱은 기본 새로고침을 쓰고, 웹(아이폰 홈 화면 웹)은 기본 기능이 없어 손가락 움직임을 직접 본다.
  */
 export function RefreshableScroll({ refreshing, onRefresh, children, style, ...props }: Props) {
+  const t = useText().common;
   const start = useRef<{ x: number; y: number } | null>(null);
 
   if (Platform.OS !== 'web') {
@@ -65,7 +67,7 @@ export function RefreshableScroll({ refreshing, onRefresh, children, style, ...p
       onTouchCancel={() => {
         start.current = null;
       }}>
-      {refreshing && <ActivityIndicator accessibilityLabel="새로고침 중" color={colors.icon} />}
+      {refreshing && <ActivityIndicator accessibilityLabel={t.refreshing} color={colors.icon} />}
       {children}
     </ScrollView>
   );

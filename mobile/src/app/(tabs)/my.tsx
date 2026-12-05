@@ -15,6 +15,7 @@ import { RecentVenueCard } from '@/components/my/RecentVenueCard';
 import { LoadingView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { loginMethods } from '@/format/account';
+import { text, useText } from '@/i18n';
 import { useAuth } from '@/state/Auth';
 import { clearRecentVenues, useRecentVenues } from '@/state/recentVenues';
 import { colors, screenPadding, touchSize, typography } from '@/theme';
@@ -34,6 +35,8 @@ export default function MyScreen() {
   const eventSaves = useQuery({ queryKey: MY_EVENT_SAVES_KEY, queryFn: getMySavedEvents, enabled: signedIn });
   const reviews = useQuery({ queryKey: MY_REVIEWS_KEY, queryFn: getMyReviews, enabled: signedIn });
   const recent = useRecentVenues();
+  const account = useText().account;
+  const t = account.my;
 
   const logout = async () => {
     setBusy(true);
@@ -46,10 +49,10 @@ export default function MyScreen() {
     <View style={styles.screen}>
       <View style={[styles.header, scrolled && styles.headerLine]}>
         <Text accessibilityRole="header" numberOfLines={1} style={[typography.pageTitle, styles.headerTitle]}>
-          {me?.nickname ?? '마이페이지'}
+          {me?.nickname ?? t.title}
         </Text>
         {me && (
-          <Touchable label="설정" onPress={() => router.push('/settings')} style={styles.iconButton}>
+          <Touchable label={t.settings} onPress={() => router.push('/settings')} style={styles.iconButton}>
             <Feather name="settings" size={22} color={colors.icon} />
           </Touchable>
         )}
@@ -60,8 +63,8 @@ export default function MyScreen() {
       ) : !me ? (
         <IconMessage
           icon="user"
-          message="로그인하면 세이브 · 리뷰 · 최근 본 매장을 한눈에 볼 수 있어요."
-          action={{ label: '로그인 · 회원가입', onPress: () => openLogin('/my') }}
+          message={t.signedOut}
+          action={{ label: t.loginOrSignup, onPress: () => openLogin('/my') }}
         />
       ) : (
         <ScrollView
@@ -72,52 +75,52 @@ export default function MyScreen() {
             <Avatar uri={me.profileImageUrl} size={60} />
             <View style={styles.profileText}>
               <Text numberOfLines={1} style={styles.name}>
-                {me.nickname ?? me.email ?? '밤플 회원'}
+                {me.nickname ?? me.email ?? account.member}
               </Text>
               <Text numberOfLines={1} style={styles.muted}>
-                {me.nickname && me.email ? me.email : `${me.role === 'ADMIN' ? '관리자' : '일반 회원'} · ${loginMethods(me)} 로그인`}
+                {me.nickname && me.email ? me.email : t.memberLine(me.role === 'ADMIN', loginMethods(me, account))}
               </Text>
             </View>
           </View>
           <View style={styles.profileButtons}>
-            <Touchable label="프로필 관리" onPress={() => router.push('/profile')} style={styles.profileButton}>
-              <Text style={styles.profileButtonText}>프로필 관리</Text>
+            <Touchable label={t.editProfile} onPress={() => router.push('/profile')} style={styles.profileButton}>
+              <Text style={styles.profileButtonText}>{t.editProfile}</Text>
             </Touchable>
             <Touchable
-              label="프로필 공유"
+              label={t.shareProfile}
               onPress={() => void shareProfile(me.id, me.nickname)}
               style={styles.profileButton}>
-              <Text style={styles.profileButtonText}>프로필 공유</Text>
+              <Text style={styles.profileButtonText}>{t.shareProfile}</Text>
             </Touchable>
           </View>
 
           <View style={styles.stats}>
-            <Stat icon="bookmark" count={saves.data?.length} label="저장 매장" onPress={() => router.navigate('/saved')} />
+            <Stat icon="bookmark" count={saves.data?.length} label={t.savedVenues} onPress={() => router.navigate('/saved')} />
             <View style={styles.statLine} />
             <Stat
               icon="calendar"
               count={eventSaves.data?.length}
-              label="저장 행사"
+              label={t.savedEvents}
               onPress={() => router.navigate('/saved')}
             />
             <View style={styles.statLine} />
-            <Stat icon="clock" count={recent.length} label="최근 본 매장" onPress={() => router.push('/recent')} />
+            <Stat icon="clock" count={recent.length} label={t.recentVenues} onPress={() => router.push('/recent')} />
           </View>
 
           <View style={styles.section}>
             <View style={styles.sectionHead}>
               <Text accessibilityRole="header" style={typography.sectionTitle}>
-                최근 본 매장
+                {t.recentVenues}
               </Text>
               {recent.length > 0 && (
-                <Touchable label="최근 본 매장 전체보기" role="link" onPress={() => router.push('/recent')} style={styles.more}>
-                  <Text style={styles.moreText}>전체보기</Text>
+                <Touchable label={t.seeAllRecent} role="link" onPress={() => router.push('/recent')} style={styles.more}>
+                  <Text style={styles.moreText}>{t.seeAll}</Text>
                   <Feather name="chevron-right" size={15} color={colors.muted} />
                 </Touchable>
               )}
             </View>
             {recent.length === 0 ? (
-              <Text style={[typography.empty, styles.inset]}>아직 본 매장이 없어요.</Text>
+              <Text style={[typography.empty, styles.inset]}>{t.noRecent}</Text>
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
                 {recent.slice(0, RECENT_PREVIEW).map((venue) => (
@@ -129,21 +132,21 @@ export default function MyScreen() {
 
           <View style={[styles.section, styles.inset]}>
             <Text accessibilityRole="header" style={[typography.sectionTitle, styles.listTitle]}>
-              나의 활동
+              {t.activity}
             </Text>
             <MenuRow
               icon="edit-3"
-              label="내가 작성한 리뷰"
+              label={t.myReviews}
               value={reviews.data ? `${reviews.data.length}` : undefined}
               onPress={() => router.push('/my-reviews')}
             />
           </View>
 
           <View style={[styles.footer, styles.inset]}>
-            <Touchable label="로그아웃" disabled={busy} onPress={logout} style={styles.logout}>
-              <Text style={styles.logoutText}>로그아웃</Text>
+            <Touchable label={t.logout} disabled={busy} onPress={logout} style={styles.logout}>
+              <Text style={styles.logoutText}>{t.logout}</Text>
             </Touchable>
-            <Text style={typography.meta}>앱 버전 {Constants.expoConfig?.version ?? '-'}</Text>
+            <Text style={typography.meta}>{t.appVersion(Constants.expoConfig?.version ?? '-')}</Text>
           </View>
         </ScrollView>
       )}
@@ -154,8 +157,9 @@ export default function MyScreen() {
 /** 프로필 공유: 내 공개 프로필 화면 링크를 보낸다 */
 async function shareProfile(userId: number, nickname: string | null) {
   const url = Linking.createURL(`/users/${userId}`);
-  const text = nickname ? `${nickname}님이 밤플에서 서울의 밤을 고르고 있어요.` : '밤플에서 서울의 밤을 골라 보세요.';
-  await Share.share({ message: `${text}\n${url}` }).catch(() => undefined);
+  const t = text().account.my;
+  const message = nickname ? t.shareText(nickname) : t.shareTextAnonymous;
+  await Share.share({ message: `${message}\n${url}` }).catch(() => undefined);
 }
 
 type StatProps = {

@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useText } from '@/i18n';
 import { useVenueSearch } from '@/state/VenueSearch';
 import { colors, headerGradient, touchSize } from '@/theme';
 
@@ -13,22 +14,23 @@ import { Touchable } from './Touchable';
  * 찾는 말이 있으면 그 말과 지우기 버튼을 보여 준다.
  */
 export function SearchButton({ style }: { style?: StyleProp<ViewStyle> }) {
+  const t = useText().search;
   const { keyword, setKeyword } = useVenueSearch();
 
   return (
     <View style={[styles.box, style]}>
       <LinearGradient pointerEvents="none" colors={headerGradient} style={StyleSheet.absoluteFill} />
       <Touchable
-        label={keyword ? `검색어 ${keyword}, 검색 화면 열기` : '매장 검색'}
+        label={keyword ? t.openWithKeyword(keyword) : t.label}
         onPress={() => router.push('/search')}
         style={styles.open}>
         <Feather name="search" size={16} color={colors.icon} />
         <Text numberOfLines={1} style={[styles.text, !keyword && styles.placeholder]}>
-          {keyword || '매장명, 동네, 업종 검색'}
+          {keyword || t.placeholder}
         </Text>
       </Touchable>
       {!!keyword && (
-        <Touchable label="검색어 지우기" onPress={() => setKeyword('')} style={styles.clear}>
+        <Touchable label={t.clear} onPress={() => setKeyword('')} style={styles.clear}>
           <Feather name="x-circle" size={16} color={colors.placeholder} />
         </Touchable>
       )}

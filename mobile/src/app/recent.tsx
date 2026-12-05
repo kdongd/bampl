@@ -6,6 +6,7 @@ import { BackHeader } from '@/components/Headers';
 import { IconMessage } from '@/components/IconMessage';
 import { RecentVenueCard } from '@/components/my/RecentVenueCard';
 import { Touchable } from '@/components/Touchable';
+import { text, useText } from '@/i18n';
 import { clearRecentVenues, useRecentVenues } from '@/state/recentVenues';
 import { colors, screenPadding, touchSize, typography } from '@/theme';
 
@@ -15,15 +16,18 @@ const GRID_GAP = 12;
 export default function RecentScreen() {
   const { width } = useWindowDimensions();
   const recent = useRecentVenues();
+  const saved = useText().saved;
+  const t = saved.recent;
   const cardWidth = (width - screenPadding * 2 - GRID_GAP) / 2;
 
   const askClear = async () => {
-    if (await confirm('기록을 지울까요?', '최근 본 매장 기록을 모두 지워요.', '지우기')) clearRecentVenues();
+    const r = text().saved.recent;
+    if (await confirm(r.clearTitle, r.clearMessage, r.clearOk)) clearRecentVenues();
   };
 
   return (
     <View style={styles.screen}>
-      <BackHeader title="최근 본 매장" />
+      <BackHeader title={t.title} />
       <FlatList
         data={recent}
         keyExtractor={(venue) => String(venue.id)}
@@ -33,9 +37,9 @@ export default function RecentScreen() {
         ListHeaderComponent={
           recent.length > 0 ? (
             <View style={styles.head}>
-              <Text style={typography.meta}>최근에 본 순 · {recent.length}곳</Text>
-              <Touchable label="기록 모두 지우기" onPress={askClear} style={styles.clear}>
-                <Text style={styles.clearText}>모두 지우기</Text>
+              <Text style={typography.meta}>{t.count(recent.length)}</Text>
+              <Touchable label={t.clearAll} onPress={askClear} style={styles.clear}>
+                <Text style={styles.clearText}>{t.clearAllShort}</Text>
               </Touchable>
             </View>
           ) : undefined
@@ -43,8 +47,8 @@ export default function RecentScreen() {
         ListEmptyComponent={
           <IconMessage
             icon="clock"
-            message="아직 본 매장이 없어요."
-            action={{ label: '매장 둘러보기', onPress: () => router.navigate('/') }}
+            message={t.empty}
+            action={{ label: saved.browseVenues, onPress: () => router.navigate('/') }}
           />
         }
         renderItem={({ item }) => <RecentVenueCard venue={item} width={cardWidth} />}

@@ -17,6 +17,7 @@ import { UnderlineTabs } from '@/components/UnderlineTabs';
 import { CategoryChips } from '@/components/venue/CategoryChips';
 import { VenueCard } from '@/components/venue/VenueCard';
 import { filterSaved, SAVED_SORTS, type SavedSort } from '@/format/saved';
+import { text, useText } from '@/i18n';
 import { useAuth } from '@/state/Auth';
 import { colors, screenPadding, touchSize, typography } from '@/theme';
 
@@ -33,6 +34,7 @@ const GRID_GAP = 12;
 export default function SavedScreen() {
   const { signedIn, openLogin } = useAuth();
   const queryClient = useQueryClient();
+  const t = useText().saved;
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<TabKey>('venues');
   const [category, setCategory] = useState<VenueCategory | null>(null);
@@ -63,7 +65,8 @@ export default function SavedScreen() {
     setPicked((list) => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]));
 
   const removePicked = async () => {
-    const ok = await confirm('세이브를 해제할까요?', `고른 매장 ${picked.length}곳을 세이브에서 뺄게요.`, '해제');
+    const s = text().saved;
+    const ok = await confirm(s.removeTitle, s.removeMessage(picked.length), s.removeOk);
     if (!ok) return;
     setRemoving(true);
     await Promise.allSettled(picked.map((id) => setVenueSaved(id, false)));
@@ -79,8 +82,8 @@ export default function SavedScreen() {
         <Header />
         <IconMessage
           icon="bookmark"
-          message="로그인하면 세이브한 매장과 행사를 모아 볼 수 있어요."
-          action={{ label: '로그인 · 회원가입', onPress: () => openLogin('/saved') }}
+          message={t.signInMessage}
+          action={{ label: t.signIn, onPress: () => openLogin('/saved') }}
         />
       </View>
     );
@@ -95,22 +98,22 @@ export default function SavedScreen() {
             autoFocus
             value={keyword}
             onChangeText={setKeyword}
-            placeholder="세이브한 매장 이름, 동네 검색"
+            placeholder={t.searchPlaceholder}
             placeholderTextColor={colors.muted}
             returnKeyType="search"
-            accessibilityLabel="세이브한 매장 검색"
+            accessibilityLabel={t.search}
             style={styles.searchInput}
           />
-          <Touchable label="검색 닫기" onPress={stopSearching} style={styles.searchClose}>
-            <Text style={styles.textButton}>취소</Text>
+          <Touchable label={t.closeSearch} onPress={stopSearching} style={styles.searchClose}>
+            <Text style={styles.textButton}>{t.cancel}</Text>
           </Touchable>
         </View>
       )}
       <CategoryChips value={category} onChange={setCategory} />
       <View style={styles.sortRow}>
-        <Text style={typography.meta}>매장 {venues.length}곳</Text>
-        <Touchable label={`정렬: ${sortLabel(sort)}`} onPress={() => setSortOpen(true)} style={styles.sortButton}>
-          <Text style={styles.sortText}>{sortLabel(sort)}</Text>
+        <Text style={typography.meta}>{t.venueCount(venues.length)}</Text>
+        <Touchable label={t.sortLabel(t.sorts[sort])} onPress={() => setSortOpen(true)} style={styles.sortButton}>
+          <Text style={styles.sortText}>{t.sorts[sort]}</Text>
           <Feather name="chevron-down" size={15} color={colors.ink} />
         </Touchable>
       </View>
@@ -121,25 +124,25 @@ export default function SavedScreen() {
     <View style={styles.screen}>
       <Header>
         {onVenues && all.length > 0 && !editing && (
-          <Touchable label="세이브한 매장 검색" onPress={() => setSearching(true)} style={styles.iconButton}>
+          <Touchable label={t.search} onPress={() => setSearching(true)} style={styles.iconButton}>
             <Feather name="search" size={22} color={colors.icon} />
           </Touchable>
         )}
         {onVenues && all.length > 0 && (
           <Touchable
-            label={editing ? '편집 끝내기' : '편집'}
+            label={editing ? t.stopEditing : t.edit}
             onPress={() => (editing ? stopEditing() : setEditing(true))}
             style={styles.editButton}>
-            <Text style={styles.textButton}>{editing ? '완료' : '편집'}</Text>
+            <Text style={styles.textButton}>{editing ? t.done : t.edit}</Text>
           </Touchable>
         )}
       </Header>
 
       <UnderlineTabs
         tabs={[
-          { key: 'venues', title: saves.data ? `매장 ${all.length}` : '매장' },
-          { key: 'events', title: eventSaves.data ? `행사 ${eventSaves.data.length}` : '행사' },
-          { key: 'collections', title: '컬렉션' },
+          { key: 'venues', title: saves.data ? t.tabs.venuesCount(all.length) : t.tabs.venues },
+          { key: 'events', title: eventSaves.data ? t.tabs.eventsCount(eventSaves.data.length) : t.tabs.events },
+          { key: 'collections', title: t.tabs.collections },
         ]}
         value={tab}
         onChange={(key) => {
@@ -151,16 +154,16 @@ export default function SavedScreen() {
       {tab === 'events' ? (
         <SavedEventList />
       ) : tab === 'collections' ? (
-        <IconMessage icon="folder" message={'컬렉션은 준비 중이에요.\n세이브한 매장을 나만의 목록으로 묶을 수 있게 할게요.'} />
+        <IconMessage icon="folder" message={t.collectionsSoon} />
       ) : saves.isPending ? (
         <LoadingView />
       ) : saves.isError ? (
-        <ErrorView message="세이브한 매장을 불러오지 못했어요." onRetry={() => saves.refetch()} />
+        <ErrorView message={t.loadError} onRetry={() => saves.refetch()} />
       ) : all.length === 0 ? (
         <IconMessage
           icon="bookmark"
-          message="아직 저장한 매장이 없어요."
-          action={{ label: '매장 둘러보기', onPress: () => router.navigate('/') }}
+          message={t.empty}
+          action={{ label: t.browseVenues, onPress: () => router.navigate('/') }}
         />
       ) : (
         <FlatList
@@ -172,7 +175,7 @@ export default function SavedScreen() {
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={listHeader}
           ListHeaderComponentStyle={styles.listHeader}
-          ListEmptyComponent={<Text style={[typography.empty, styles.noMatch]}>조건에 맞는 매장이 없어요.</Text>}
+          ListEmptyComponent={<Text style={[typography.empty, styles.noMatch]}>{t.noMatch}</Text>}
           renderItem={({ item }) => (
             <SavedCard
               venue={item}
@@ -195,10 +198,10 @@ export default function SavedScreen() {
 
       {editing && (
         <View style={styles.editBar}>
-          <Text style={styles.editCount}>{picked.length}곳 선택</Text>
+          <Text style={styles.editCount}>{t.pickedCount(picked.length)}</Text>
           <View style={styles.editAction}>
             <ActionButton
-              label="세이브 해제"
+              label={t.unsave}
               icon="bookmark"
               disabled={picked.length === 0 || removing}
               onPress={removePicked}
@@ -207,14 +210,14 @@ export default function SavedScreen() {
         </View>
       )}
 
-      <BottomSheet open={sortOpen} title="정렬" onClose={() => setSortOpen(false)}>
+      <BottomSheet open={sortOpen} title={t.sort} onClose={() => setSortOpen(false)}>
         {SAVED_SORTS.map((option) => (
           <SheetOption
-            key={option.sort}
-            label={option.label}
-            selected={option.sort === sort}
+            key={option}
+            label={t.sorts[option]}
+            selected={option === sort}
             onPress={() => {
-              setSort(option.sort);
+              setSort(option);
               setSortOpen(false);
             }}
           />
@@ -224,14 +227,13 @@ export default function SavedScreen() {
   );
 }
 
-const sortLabel = (sort: SavedSort) => SAVED_SORTS.find((option) => option.sort === sort)?.label ?? '';
-
 /** 큰 제목 '세이브' + 오른쪽 버튼들 */
 function Header({ children }: { children?: ReactNode }) {
+  const t = useText().saved;
   return (
     <View style={styles.header}>
       <Text accessibilityRole="header" style={typography.pageTitle}>
-        세이브
+        {t.title}
       </Text>
       <View style={styles.headerActions}>{children}</View>
     </View>
@@ -248,12 +250,13 @@ type SavedCardProps = {
 
 /** 매장 탐색과 같은 2열 칸. 편집 중에는 카드 전체가 고르는 버튼이 된다 */
 function SavedCard({ venue, width, editing, picked, onPick }: SavedCardProps) {
+  const t = useText().saved;
   return (
     <View style={{ width }}>
       <VenueCard venue={venue} width={width} />
       {editing && (
         <Touchable
-          label={picked ? `${venue.name} 선택 해제` : `${venue.name} 선택`}
+          label={picked ? t.unpick(venue.name) : t.pick(venue.name)}
           selected={picked}
           onPress={onPick}
           style={[styles.pickCover, picked && styles.pickCoverOn]}>

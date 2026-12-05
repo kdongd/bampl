@@ -2,6 +2,7 @@ package kr.bampl.global.exception;
 
 import java.util.List;
 import kr.bampl.global.exception.ErrorResponse.FieldError;
+import kr.bampl.global.i18n.Language;
 import lombok.Getter;
 
 /**
@@ -23,8 +24,11 @@ public class BusinessException extends RuntimeException {
         this.errors = errors;
     }
 
-    /** DB를 봐야 알 수 있는 입력 오류 (예: 없는 동네 번호) — 어떤 값이 잘못됐는지 함께 알려 준다. */
-    public static BusinessException invalidInput(String field, String reason) {
-        return new BusinessException(ErrorCode.INVALID_INPUT, List.of(new FieldError(field, reason)));
+    /**
+     * DB를 봐야 알 수 있는 입력 오류 (예: 없는 동네 번호) — 어떤 값이 잘못됐는지 함께 알려 준다.
+     * 이유는 요청 언어에 맞춰 한국어 · 영어 중 하나를 보낸다.
+     */
+    public static BusinessException invalidInput(String field, String korean, String english) {
+        return new BusinessException(ErrorCode.INVALID_INPUT, List.of(new FieldError(field, Language.pick(korean, english))));
     }
 }

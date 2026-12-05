@@ -1,5 +1,6 @@
 import { getTokens, setTokens } from '@/auth/session';
 import type { Tokens } from '@/auth/types';
+import { getLanguage, text } from '@/i18n';
 
 import { getApiOrigin } from './origin';
 
@@ -26,7 +27,7 @@ export class ApiError extends Error {
 }
 
 const TIMEOUT_MS = 10_000;
-const NETWORK_ERROR = new ApiError(0, 'NETWORK', '연결을 확인하고 다시 시도해 주세요.');
+const networkError = () => new ApiError(0, 'NETWORK', text().common.networkError);
 
 type Query = Record<string, string | number | boolean | null | undefined>;
 
@@ -48,7 +49,7 @@ async function readError(response: Response): Promise<ApiError> {
   } catch {
     // 본문이 JSON이 아니면 아래 기본 에러로
   }
-  return new ApiError(response.status, 'UNKNOWN', '잠시 후 다시 시도해 주세요.');
+  return new ApiError(response.status, 'UNKNOWN', text().common.unknownError);
 }
 
 type Options = RequestInit & {
@@ -63,13 +64,15 @@ async function send(path: string, { query, headers, auth, ...init }: Options, ac
       ...init,
       headers: {
         Accept: 'application/json',
+        // 서버도 고정 글자(업종 · 태그 · 에러 메시지)를 이 언어로 보낸다
+        'Accept-Language': getLanguage(),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...headers,
       },
       signal: init.signal ?? AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
-    throw NETWORK_ERROR;
+    throw networkError();
   }
 }
 

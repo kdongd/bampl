@@ -6,7 +6,7 @@ import { ApiError } from '@/api/client';
 import { runSocialLogin, takeWebReturn, type SocialResult } from '@/auth/social';
 import type { SocialProvider } from '@/auth/types';
 import { confirm } from '@/components/confirm';
-import { PROVIDER_NAMES } from '@/format/account';
+import { text } from '@/i18n';
 import { ME_KEY } from '@/state/Auth';
 
 type Provider = Me['providers'][number];
@@ -26,7 +26,7 @@ export function useSocialAccounts(me: Me | null | undefined) {
       const next = await task();
       if (next) queryClient.setQueryData(ME_KEY, next);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : '잠시 후 다시 시도해 주세요.');
+      setError(e instanceof ApiError ? e.message : text().common.unknownError);
     } finally {
       setBusy(null);
     }
@@ -35,7 +35,7 @@ export function useSocialAccounts(me: Me | null | undefined) {
   /** 소셜 로그인 결과(일회용 코드)로 지금 계정에 붙인다. 취소면 아무것도 하지 않는다 */
   const finish = async (result: SocialResult): Promise<Me | null> => {
     if ('ticket' in result) return connectSocial(result.ticket);
-    if (result.error === 'failed') setError('연결하지 못했어요. 다시 시도해 주세요.');
+    if (result.error === 'failed') setError(text().account.profile.linkFailed);
     return null;
   };
 
@@ -46,7 +46,7 @@ export function useSocialAccounts(me: Me | null | undefined) {
     Promise.resolve(returned.result)
       .then(finish)
       .then((next) => next && queryClient.setQueryData(ME_KEY, next))
-      .catch((e: unknown) => setError(e instanceof ApiError ? e.message : '잠시 후 다시 시도해 주세요.'));
+      .catch((e: unknown) => setError(e instanceof ApiError ? e.message : text().common.unknownError));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -55,12 +55,13 @@ export function useSocialAccounts(me: Me | null | undefined) {
 
   const disconnect = async (provider: Provider) => {
     if (!me) return;
-    const name = PROVIDER_NAMES[provider];
+    const t = text().account;
+    const name = t.providers[provider];
     if (!me.hasPassword && me.providers.length === 1) {
-      setError(`${name} 로그인이 하나뿐이라 해제할 수 없어요. 다른 방법을 먼저 연결해 주세요.`);
+      setError(t.profile.onlyLogin(name));
       return;
     }
-    const ok = await confirm(`${name} 연결을 해제할까요?`, `해제하면 ${name}로는 이 계정에 로그인할 수 없어요.`, '해제');
+    const ok = await confirm(t.profile.unlinkTitle(name), t.profile.unlinkMessage(name), t.profile.unlink);
     if (ok) await run(provider, () => disconnectSocial(toPath(provider)));
   };
 
