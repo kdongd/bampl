@@ -125,6 +125,16 @@ class VenueListApiTest {
     }
 
     @Test
+    void 검색어는_동네_이름과_업종_이름에도_맞춘다() throws Exception {
+        save(published("조용한 바", VenueCategory.BAR));
+        save(published("신나는 클럽", VenueCategory.CLUB));
+
+        search("keyword", "테스트동").andExpect(jsonPath("$.venues.length()").value(2));
+        search("keyword", "칵테일").andExpect(jsonPath("$.venues[*].name").value("조용한 바"));
+        search("keyword", "없는말").andExpect(jsonPath("$.venues.length()").value(0));
+    }
+
+    @Test
     void 예산_안에_드는_가격이_있는_매장만_보여준다() throws Exception {
         Venue cheap = published("저렴한 바", VenueCategory.BAR);
         cheap.addPrice(VenuePrice.fixed("칵테일", "1잔", 12000, null));
