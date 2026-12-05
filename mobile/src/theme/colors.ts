@@ -10,6 +10,8 @@ export const colors = {
   line: '#DFDDDB',
   accent: '#1C1C1C',
   onAccent: '#FFFFFF',
+  /** 검은 바탕 위 보조 글자 */
+  onAccentMuted: 'rgba(255, 255, 255, 0.7)',
   /** 지도의 내 위치 (점 · 버튼) */
   myLocation: '#2F80ED',
 
