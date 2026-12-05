@@ -8,8 +8,11 @@ import type { SocialProvider } from './types';
 
 export type SocialResult = { ticket: string } | { error: 'cancelled' | 'failed' };
 
+/** login: 로그인 창에서 로그인 · 가입, link: 프로필 관리에서 지금 계정에 연결 */
+export type SocialPurpose = 'login' | 'link';
+
 /** 웹에서 제공자 화면으로 넘어갔다 돌아올 때까지 기억할 것 (탭을 닫으면 사라진다) */
-type Pending = { provider: SocialProvider; next?: string };
+type Pending = { provider: SocialProvider; next?: string; purpose?: SocialPurpose };
 type Returned = Pending & { result: SocialResult };
 
 const PENDING_KEY = 'bampl.socialPending';
@@ -32,11 +35,15 @@ export function readAuthReturn(url: string): SocialResult {
  * 앱: 앱 안 브라우저로 열고, 로그인을 마치고 앱 주소로 돌아오면 일회용 코드를 꺼낸다.
  * 웹: 팝업은 폰 브라우저가 막으므로 페이지째 넘어간다. 돌아오면 /auth 화면이 이어서 처리한다 (끝나지 않는 Promise).
  */
-export async function runSocialLogin(provider: SocialProvider, next?: string): Promise<SocialResult> {
+export async function runSocialLogin(
+  provider: SocialProvider,
+  next?: string,
+  purpose: SocialPurpose = 'login',
+): Promise<SocialResult> {
   const returnUrl = Linking.createURL('auth');
   const { url } = await startSocial(provider, returnUrl);
   if (Platform.OS === 'web') {
-    globalThis.sessionStorage?.setItem(PENDING_KEY, JSON.stringify({ provider, next } satisfies Pending));
+    globalThis.sessionStorage?.setItem(PENDING_KEY, JSON.stringify({ provider, next, purpose } satisfies Pending));
     globalThis.location.assign(url);
     return new Promise(() => undefined);
   }
@@ -45,21 +52,26 @@ export async function runSocialLogin(provider: SocialProvider, next?: string): P
   return readAuthReturn(result.url);
 }
 
-/** 웹: 제공자에서 돌아온 주소(/auth#…)의 결과를 로그인 창에 넘긴다. 이 탭에서 시작한 로그인이 아니면 false */
-export function keepWebReturn(url: string): boolean {
+/**
+ * 웹: 제공자에서 돌아온 주소(/auth#…)의 결과를 시작한 화면(로그인 창 · 프로필 관리)에 넘긴다.
+ * 어느 쪽에서 시작했는지 돌려주고, 이 탭에서 시작한 것이 아니면 null
+ */
+export function keepWebReturn(url: string): SocialPurpose | null {
   const text = globalThis.sessionStorage?.getItem(PENDING_KEY);
-  if (!text) return false;
+  if (!text) return null;
   globalThis.sessionStorage.removeItem(PENDING_KEY);
   const returned: Returned = { ...(JSON.parse(text) as Pending), result: readAuthReturn(url) };
   globalThis.sessionStorage.setItem(RETURNED_KEY, JSON.stringify(returned));
-  return true;
+  return returned.purpose ?? 'login';
 }
 
-/** 로그인 창: 웹에서 제공자를 거쳐 돌아온 결과가 있으면 한 번 꺼낸다 */
-export function takeWebReturn(): Returned | null {
+/** 웹에서 제공자를 거쳐 돌아온 결과가 이 화면(purpose) 것이면 한 번 꺼낸다 */
+export function takeWebReturn(purpose: SocialPurpose = 'login'): Returned | null {
   if (Platform.OS !== 'web') return null;
   const text = globalThis.sessionStorage?.getItem(RETURNED_KEY);
   if (!text) return null;
+  const returned = JSON.parse(text) as Returned;
+  if ((returned.purpose ?? 'login') !== purpose) return null;
   globalThis.sessionStorage.removeItem(RETURNED_KEY);
-  return JSON.parse(text) as Returned;
+  return returned;
 }

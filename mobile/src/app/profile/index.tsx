@@ -11,6 +11,7 @@ import { LoadingView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { PROVIDER_NAMES } from '@/format/account';
 import { useProfileImage } from '@/hooks/useProfileImage';
+import { useSocialAccounts } from '@/hooks/useSocialAccounts';
 import { useAuth } from '@/state/Auth';
 import { colors, screenPadding, typography } from '@/theme';
 
@@ -26,6 +27,7 @@ const PROVIDERS: Me['providers'] = ['KAKAO', 'NAVER', 'GOOGLE'];
 export default function ProfileScreen() {
   const { me } = useAuth();
   const photo = useProfileImage();
+  const social = useSocialAccounts(me);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   // 시트가 닫히는 중에 앨범 창을 띄우면 iOS가 무시해서, 닫히는 움직임이 끝난 뒤에 실행한다
@@ -80,14 +82,28 @@ export default function ProfileScreen() {
           <Text accessibilityRole="header" style={[typography.sectionTitle, styles.title]}>
             연결된 계정
           </Text>
-          {PROVIDERS.map((provider) => (
-            <Row
-              key={provider}
-              label={PROVIDER_NAMES[provider]}
-              value={me.providers.includes(provider) ? '연결됨' : '연결 안 됨'}
-              placeholder={!me.providers.includes(provider)}
-            />
-          ))}
+          {PROVIDERS.map((provider) => {
+            const linked = me.providers.includes(provider);
+            return (
+              <Row
+                key={provider}
+                label={PROVIDER_NAMES[provider]}
+                value={linked ? '연결됨' : '연결 안 됨'}
+                placeholder={!linked}
+                action={{
+                  label: linked ? '해제' : '연결',
+                  busy: social.busy === provider,
+                  disabled: social.busy !== null,
+                  onPress: () => void (linked ? social.disconnect(provider) : social.connect(provider)),
+                }}
+              />
+            );
+          })}
+          {!!social.error && (
+            <Text accessibilityRole="alert" style={[styles.error, styles.socialError]}>
+              {social.error}
+            </Text>
+          )}
         </ScrollView>
       )}
 
@@ -108,10 +124,12 @@ type RowProps = {
   placeholder?: boolean;
   /** 있으면 누를 수 있는 줄 (오른쪽 화살표) */
   onPress?: () => void;
+  /** 있으면 오른쪽 끝에 작은 버튼 (예: 연결 · 해제) */
+  action?: { label: string; busy: boolean; disabled: boolean; onPress: () => void };
 };
 
 /** 왼쪽 이름 · 오른쪽 값 한 줄 */
-function Row({ label, value, placeholder, onPress }: RowProps) {
+function Row({ label, value, placeholder, onPress, action }: RowProps) {
   const body = (
     <>
       <Text style={styles.label}>{label}</Text>
@@ -119,6 +137,19 @@ function Row({ label, value, placeholder, onPress }: RowProps) {
         {value}
       </Text>
       {onPress && <Feather name="chevron-right" size={18} color={colors.muted} />}
+      {action && (
+        <Touchable
+          label={`${label} ${action.label}`}
+          disabled={action.disabled}
+          onPress={action.onPress}
+          style={styles.action}>
+          {action.busy ? (
+            <ActivityIndicator size="small" color={colors.ink} />
+          ) : (
+            <Text style={styles.actionText}>{action.label}</Text>
+          )}
+        </Touchable>
+      )}
     </>
   );
   return onPress ? (
@@ -168,4 +199,16 @@ const styles = StyleSheet.create({
   label: { fontSize: 15, color: colors.ink },
   value: { flex: 1, textAlign: 'right', fontSize: 15, color: colors.ink },
   placeholder: { color: colors.muted },
+  action: {
+    minWidth: 52,
+    height: 32,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  actionText: { fontSize: 13, fontWeight: '600', color: colors.ink },
+  socialError: { textAlign: 'left' },
 });
