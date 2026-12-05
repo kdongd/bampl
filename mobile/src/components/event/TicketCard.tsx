@@ -123,6 +123,6 @@ const styles = StyleSheet.create({
   },
   date: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, color: colors.muted },
   bookmark: { position: 'absolute', right: 2, bottom: 0, width: 44, height: 40, alignItems: 'center', justifyContent: 'center' },
-  bone: { borderRadius: 4, backgroundColor: colors.panel },
+  bone: { borderRadius: 4, backgroundColor: colors.skeleton },
   boneText: { gap: 8 },
 });

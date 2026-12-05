@@ -10,6 +10,7 @@ import { distanceMeters, startView, type MapPin } from '@/components/map/pin';
 import { SearchButton } from '@/components/SearchButton';
 import { EmptyView, ErrorView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
+import { RowsSkeleton } from '@/components/Skeleton';
 import { FilterBar } from '@/components/venue/FilterBar';
 import { toVenueQuery } from '@/components/venue/filters';
 import { VenueRow } from '@/components/venue/VenueRow';
@@ -165,7 +166,7 @@ export default function MapScreen() {
                 keyExtractor={(venue) => String(venue.id)}
                 renderItem={({ item }) => <VenueRow venue={item} />}
                 ListEmptyComponent={
-                  venues.isPending ? undefined : <Text style={styles.hint}>{t.noMatch}</Text>
+                  venues.isPending ? <RowsSkeleton count={3} /> : <Text style={styles.hint}>{t.noMatch}</Text>
                 }
                 // 시트가 다 올라가지 않았을 때도 마지막 매장까지 보이게, 화면 밖으로 내려간 만큼 아래 여백을 둔다
                 contentContainerStyle={{

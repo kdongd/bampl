@@ -18,6 +18,12 @@ const MAX_CARD_WIDTH = 520;
 /** 가만히 두면 다음 카드로 넘어가는 간격 (ms) */
 const AUTO_SLIDE_MS = 5500;
 
+/** 화면 너비에 맞춘 카드 크기. 불러오는 동안 그리는 뼈대도 같은 크기를 쓴다 */
+export function bannerCardSize(screenWidth: number) {
+  const width = Math.min(screenWidth * CARD_WIDTH_RATIO, MAX_CARD_WIDTH);
+  return { width, height: width * CARD_HEIGHT_RATIO, gap: GAP };
+}
+
 export type BannerItem = {
   venueId: number;
   photoUrl: string | null;
@@ -69,7 +75,7 @@ export function BannerCard({ item, width, counter }: { item: BannerItem; width: 
 /** 홈 '추천'의 큰 카드 줄. 옆으로 넘겨 보고(가만히 두면 5.5초마다 자동으로 넘어감), 오른쪽 아래에 "1 / 5" */
 export function BannerCards({ items, active = true }: { items: BannerItem[]; /** 화면에 보일 때만 자동으로 넘긴다 */ active?: boolean }) {
   const { width } = useWindowDimensions();
-  const cardWidth = Math.min(width * CARD_WIDTH_RATIO, MAX_CARD_WIDTH);
+  const cardWidth = bannerCardSize(width).width;
   const stride = cardWidth + GAP;
   const list = useRef<FlatList<BannerItem>>(null);
   const [index, setIndex] = useState(0);

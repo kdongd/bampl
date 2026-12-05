@@ -5,6 +5,8 @@
 export const colors = {
   background: '#FFFFFF',
   panel: '#F5F4F3',
+  /** 불러오는 동안 보이는 회색 뼈대 */
+  skeleton: '#ECEAE8',
   ink: '#1C1C1C',
   muted: '#666361',
   line: '#DFDDDB',

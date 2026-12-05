@@ -10,6 +10,7 @@ import { Chip } from '@/components/Chip';
 import { CalendarSheet } from '@/components/event/CalendarSheet';
 import { HotNow } from '@/components/event/HotNow';
 import { TicketCard, TicketCardSkeleton } from '@/components/event/TicketCard';
+import { Skeleton } from '@/components/Skeleton';
 import { ErrorView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import {
@@ -135,14 +136,14 @@ export default function EventsScreen() {
         }
         ListEmptyComponent={
           events.isPending ? (
-            <View>
+            <Skeleton>
               <View style={styles.dayHeader}>
                 <View style={styles.boneTitle} />
               </View>
               <TicketCardSkeleton />
               <TicketCardSkeleton />
               <TicketCardSkeleton />
-            </View>
+            </Skeleton>
           ) : events.isError ? (
             <ErrorView message={t.loadError} onRetry={() => events.refetch()} />
           ) : (
@@ -224,7 +225,7 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.panel },
   badgeText: { fontSize: 11, fontWeight: '600', color: colors.ink },
   count: { marginLeft: 'auto', fontSize: 12, color: colors.muted },
-  boneTitle: { width: 120, height: 14, borderRadius: 4, backgroundColor: colors.panel },
+  boneTitle: { width: 120, height: 14, borderRadius: 4, backgroundColor: colors.skeleton },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 48 },
   reset: {
     minHeight: touchSize,

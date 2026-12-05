@@ -7,7 +7,7 @@ import type { Me } from '@/api/auth';
 import { BottomSheet, SheetOption } from '@/components/BottomSheet';
 import { BackHeader } from '@/components/Headers';
 import { Avatar } from '@/components/my/Avatar';
-import { LoadingView } from '@/components/StateView';
+import { ProfileSkeleton } from '@/components/Skeleton';
 import { Touchable } from '@/components/Touchable';
 import { useProfileImage } from '@/hooks/useProfileImage';
 import { useSocialAccounts } from '@/hooks/useSocialAccounts';
@@ -42,7 +42,7 @@ export default function ProfileScreen() {
     <View style={styles.screen}>
       <BackHeader title={t.title} />
       {!me ? (
-        <LoadingView />
+        <ProfileSkeleton />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
           <Touchable

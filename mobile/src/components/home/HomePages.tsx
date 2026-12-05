@@ -9,7 +9,8 @@ import { getHotPlaces, getNeighborhoods, getVenues, type HotPlace, type VenueCat
 import { BottomSheet, SheetOption } from '@/components/BottomSheet';
 import { Chip } from '@/components/Chip';
 import { RefreshableScroll } from '@/components/RefreshableScroll';
-import { EmptyView, ErrorView, LoadingView } from '@/components/StateView';
+import { BannerSkeleton, RowsSkeleton } from '@/components/Skeleton';
+import { EmptyView, ErrorView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { useText, type Text as TextGroups } from '@/i18n';
 import { CategoryChips } from '@/components/venue/CategoryChips';
@@ -137,7 +138,7 @@ export function RecommendPage({ lead, onOpenRanking, onOpenNewest }: RecommendPr
         <View>
           <LeadTitle onMore={onOpenNewest}>{t.pick}</LeadTitle>
           {pick.isPending ? (
-            <LoadingView />
+            <BannerSkeleton />
           ) : pick.isError ? (
             <ErrorView message={t.venueLoadError} onRetry={() => pick.refetch()} />
           ) : pick.data.venues.length ? (
@@ -158,7 +159,7 @@ export function RecommendPage({ lead, onOpenRanking, onOpenNewest }: RecommendPr
         <View>
           <LeadTitle>{t.hotPlaces}</LeadTitle>
           {hot.isPending ? (
-            <LoadingView />
+            <BannerSkeleton />
           ) : hot.isError ? (
             <ErrorView message={t.hotPlacesLoadError} onRetry={() => hot.refetch()} />
           ) : hot.data.places.length ? (
@@ -174,7 +175,7 @@ export function RecommendPage({ lead, onOpenRanking, onOpenNewest }: RecommendPr
         <View>
           <SectionTitle onMore={onOpenRanking}>{t.hotPlaces}</SectionTitle>
           {hot.isPending ? (
-            <LoadingView />
+            <RowsSkeleton count={3} thumb={64} rank padded />
           ) : hot.isError ? (
             <ErrorView message={t.hotPlacesLoadError} onRetry={() => hot.refetch()} />
           ) : hot.data.places.length ? (
@@ -187,7 +188,7 @@ export function RecommendPage({ lead, onOpenRanking, onOpenNewest }: RecommendPr
         <View>
           <SectionTitle onMore={onOpenNewest}>{t.pick}</SectionTitle>
           {pick.isPending ? (
-            <LoadingView />
+            <RowsSkeleton count={3} thumb={64} rank padded />
           ) : pick.isError ? (
             <ErrorView message={t.venueLoadError} onRetry={() => pick.refetch()} />
           ) : pick.data.venues.length ? (
