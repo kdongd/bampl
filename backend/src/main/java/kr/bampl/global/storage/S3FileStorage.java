@@ -14,10 +14,11 @@ class S3FileStorage implements FileStorage {
     private final String bucket;
 
     S3FileStorage(StorageProperties.S3 properties) {
-        // R2는 지역 구분이 없어 auto를 쓴다
+        // R2는 지역 구분이 없어 auto를 쓰고, 계정 주소 뒤에 버킷 이름을 붙이는 방식(path-style)으로 부른다
         this.client = S3Client.builder()
                 .endpointOverride(URI.create(properties.endpoint()))
                 .region(Region.of("auto"))
+                .forcePathStyle(true)
                 .credentialsProvider(StaticCredentialsProvider.create(
                         AwsBasicCredentials.create(properties.accessKey(), properties.secretKey())))
                 .build();
