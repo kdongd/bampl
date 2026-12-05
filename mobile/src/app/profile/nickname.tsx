@@ -11,8 +11,8 @@ import { isValidNickname, NICKNAME_RULE } from '@/format/account';
 import { ME_KEY, useAuth } from '@/state/Auth';
 import { colors, screenPadding } from '@/theme';
 
-/** 프로필 관리: 닉네임 정하기 · 바꾸기 */
-export default function ProfileScreen() {
+/** 닉네임 정하기 · 바꾸기 */
+export default function NicknameScreen() {
   const { me } = useAuth();
   const queryClient = useQueryClient();
   const [nickname, setNickname] = useState(me?.nickname ?? '');
@@ -38,7 +38,7 @@ export default function ProfileScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
-      <BackHeader title="프로필 관리" />
+      <BackHeader title="닉네임" />
       <View style={styles.content}>
         <Text style={styles.label}>닉네임</Text>
         <TextInput
