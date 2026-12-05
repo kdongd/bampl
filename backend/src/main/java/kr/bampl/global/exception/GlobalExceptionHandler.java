@@ -3,6 +3,7 @@ package kr.bampl.global.exception;
 import java.util.List;
 import java.util.stream.Stream;
 import kr.bampl.global.exception.ErrorResponse.FieldError;
+import kr.bampl.global.i18n.Language;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindException;
 import org.springframework.validation.method.ParameterErrors;
@@ -49,7 +50,8 @@ public class GlobalExceptionHandler {
     /** 숫자 자리에 글자가 오는 것처럼 타입이 맞지 않을 때 (예: /api/venues/abc) */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
-        return toResponse(ErrorCode.INVALID_INPUT, List.of(new FieldError(e.getName(), "형식이 올바르지 않습니다.")));
+        return toResponse(ErrorCode.INVALID_INPUT, List.of(new FieldError(e.getName(),
+                Language.pick("형식이 올바르지 않습니다.", "Invalid format."))));
     }
 
     /** 올린 파일이 spring.servlet.multipart.max-file-size보다 클 때 */
@@ -61,7 +63,8 @@ public class GlobalExceptionHandler {
     /** 파일 칸(예: image)을 빼고 보냈을 때 */
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity<ErrorResponse> handleMissingPart(MissingServletRequestPartException e) {
-        return toResponse(ErrorCode.INVALID_INPUT, List.of(new FieldError(e.getRequestPartName(), "파일이 필요합니다.")));
+        return toResponse(ErrorCode.INVALID_INPUT, List.of(new FieldError(e.getRequestPartName(),
+                Language.pick("파일이 필요합니다.", "A file is required."))));
     }
 
     private Stream<FieldError> toFieldErrors(ParameterValidationResult result) {

@@ -54,7 +54,8 @@ public final class VenueSpecifications {
     }
 
     /**
-     * 검색어가 이름 · 동네 이름 · 업종 이름(칵테일바 등) 중 하나에 들어간 매장.
+     * 검색어가 이름 · 동네 이름 · 업종 이름(칵테일바, Cocktail bar 등) 중 하나에 들어간 매장.
+     * 업종 이름은 화면 언어와 상관없이 한국어 · 영어 둘 다 찾는다.
      * 대소문자는 무시하고, %·_는 글자 그대로 찾는다.
      */
     public static Specification<Venue> keywordMatches(String keyword) {
@@ -64,7 +65,8 @@ public final class VenueSpecifications {
                 .replace("%", "\\%")
                 .replace("_", "\\_") + "%";
         List<VenueCategory> categories = Arrays.stream(VenueCategory.values())
-                .filter(category -> category.getLabel().toLowerCase().contains(lower))
+                .filter(category -> category.getKorean().toLowerCase().contains(lower)
+                        || category.getEnglish().toLowerCase().contains(lower))
                 .toList();
         return (root, query, cb) -> {
             List<Predicate> matches = new ArrayList<>();
