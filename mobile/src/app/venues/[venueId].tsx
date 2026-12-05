@@ -283,6 +283,8 @@ function Detail({ venue }: { venue: VenueDetail }) {
 
 /** 이름 옆에 보여 줄 리뷰 태그 수 */
 const TOP_TAG_COUNT = 3;
+/** 리뷰 태그 칸 너비: 한글 6자 정도와 개수가 들어간다 */
+const TOP_TAG_WIDTH = 104;
 
 /** 리뷰에서 많이 고른 태그 (많은 순, 고른 사람이 있는 것만). 리뷰가 없으면 빈 목록 */
 function topTags(reviews: Awaited<ReturnType<typeof getVenueReviews>> | undefined) {
@@ -506,11 +508,11 @@ const styles = StyleSheet.create({
   roundActive: { backgroundColor: colors.ink },
   info: { paddingHorizontal: screenPadding, paddingTop: 18 },
   meta: { fontSize: 14, color: colors.muted },
-  /** 왼쪽은 동네 · 이름 · 별점, 오른쪽 끝에는 많이 고른 리뷰 태그를 같은 너비로 세로로 작게 */
+  /** 왼쪽은 동네 · 이름 · 별점, 오른쪽 끝에는 많이 고른 리뷰 태그를 같은 너비로 세로로 작게 (긴 이름은 …) */
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   titleText: { flex: 1 },
   name: { marginTop: 4, fontSize: 28, fontWeight: '800', letterSpacing: -0.8, color: colors.ink },
-  topTags: { maxWidth: 120, alignItems: 'stretch', gap: 4, paddingTop: 2 },
+  topTags: { width: TOP_TAG_WIDTH, gap: 4, paddingTop: 2 },
   topTag: {
     flexDirection: 'row',
     alignItems: 'center',
