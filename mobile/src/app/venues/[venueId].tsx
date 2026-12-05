@@ -506,16 +506,16 @@ const styles = StyleSheet.create({
   roundActive: { backgroundColor: colors.ink },
   info: { paddingHorizontal: screenPadding, paddingTop: 18 },
   meta: { fontSize: 14, color: colors.muted },
-  /** 왼쪽은 동네 · 이름 · 별점, 오른쪽 끝에는 많이 고른 리뷰 태그를 세로로 작게 */
+  /** 왼쪽은 동네 · 이름 · 별점, 오른쪽 끝에는 많이 고른 리뷰 태그를 같은 너비로 세로로 작게 */
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   titleText: { flex: 1 },
   name: { marginTop: 4, fontSize: 28, fontWeight: '800', letterSpacing: -0.8, color: colors.ink },
-  topTags: { maxWidth: 120, alignItems: 'flex-end', gap: 4, paddingTop: 2 },
+  topTags: { maxWidth: 120, alignItems: 'stretch', gap: 4, paddingTop: 2 },
   topTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    maxWidth: '100%',
+    justifyContent: 'space-between',
+    gap: 6,
     height: 22,
     paddingHorizontal: 8,
     borderRadius: 11,
