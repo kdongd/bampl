@@ -17,11 +17,17 @@ export function PageHeader({ title }: { title: string }) {
   );
 }
 
+/** 뒤로 갈 화면이 없으면(공유 링크로 바로 열었을 때) 홈으로 */
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
 /** 안쪽 화면의 뒤로 가기 + 제목 */
 export function BackHeader({ title }: { title: string }) {
   return (
     <View style={styles.back}>
-      <Touchable label="뒤로 가기" onPress={() => router.back()} style={styles.circle}>
+      <Touchable label="뒤로 가기" onPress={goBack} style={styles.circle}>
         <Feather name="chevron-left" size={25} color={colors.ink} />
       </Touchable>
       <Text accessibilityRole="header" style={typography.title}>

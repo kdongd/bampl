@@ -85,7 +85,7 @@ export default function MyScreen() {
             </Touchable>
             <Touchable
               label="프로필 공유"
-              onPress={() => void shareProfile(me.nickname)}
+              onPress={() => void shareProfile(me.id, me.nickname)}
               style={styles.profileButton}>
               <Text style={styles.profileButtonText}>프로필 공유</Text>
             </Touchable>
@@ -151,9 +151,9 @@ export default function MyScreen() {
   );
 }
 
-/** 프로필 공유: 아직 공개 프로필 화면이 없어 닉네임과 밤플 링크를 보낸다 */
-async function shareProfile(nickname: string | null) {
-  const url = Linking.createURL('/');
+/** 프로필 공유: 내 공개 프로필 화면 링크를 보낸다 */
+async function shareProfile(userId: number, nickname: string | null) {
+  const url = Linking.createURL(`/users/${userId}`);
   const text = nickname ? `${nickname}님이 밤플에서 서울의 밤을 고르고 있어요.` : '밤플에서 서울의 밤을 골라 보세요.';
   await Share.share({ message: `${text}\n${url}` }).catch(() => undefined);
 }
