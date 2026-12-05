@@ -1,4 +1,4 @@
-import { distanceMeters, isNearSeoul, pinHtml, SEOUL_CENTER, START_ZOOM, startView, type MapPin } from './pin';
+import { distanceMeters, isNearSeoul, nextRotation, pinHtml, SEOUL_CENTER, START_ZOOM, startView, type MapPin } from './pin';
 
 const pin = (id: number, latitude: number, longitude: number): MapPin => ({
   id,
@@ -43,5 +43,15 @@ describe('isNearSeoul', () => {
   it('성수는 서울, 부산은 서울 밖', () => {
     expect(isNearSeoul({ latitude: 37.5445, longitude: 127.056 })).toBe(true);
     expect(isNearSeoul({ latitude: 35.1796, longitude: 129.0756 })).toBe(false);
+  });
+});
+
+describe('nextRotation', () => {
+  it('북쪽을 넘을 때 한 바퀴 돌지 않고 가까운 쪽으로 돈다', () => {
+    expect(nextRotation(null, 350)).toBe(350);
+    expect(nextRotation(359, 1)).toBe(361);
+    expect(nextRotation(361, 355)).toBe(355);
+    expect(nextRotation(10, 200)).toBe(-160);
+    expect(nextRotation(90, 120)).toBe(120);
   });
 });

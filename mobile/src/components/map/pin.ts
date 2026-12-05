@@ -121,11 +121,27 @@ export function pinHtml(pin: Pick<MapPin, 'name' | 'category'>, selected: boolea
 }
 
 /**
- * 내 위치: 파란 점 + 폰이 향한 쪽으로 퍼지는 빛 (네이버 지도처럼).
+ * 내 위치: 파란 점 + 폰이 향한 쪽으로 퍼지는 부채꼴 빛 (네이버 지도처럼, 점에서 멀어질수록 옅어진다).
  * 빛은 방향을 알 때만 보인다 (앱에서만, 웹은 점만). 96px 상자의 가운데가 내 위치.
+ * 빛을 CSS 마스크로 그리면 아이폰에서 지도를 확대 · 축소하는 동안 사라져서 SVG로 그린다.
  */
-export const MY_LOCATION_HTML = '<div class="bp-me-wrap"><div class="bp-me-beam"></div><div class="bp-me"></div></div>';
-export const MY_LOCATION_ANCHOR = 48;
+export const MY_LOCATION_SIZE = 96;
+export const MY_LOCATION_ANCHOR = MY_LOCATION_SIZE / 2;
+export const MY_LOCATION_HTML =
+  '<div class="bp-me-wrap">' +
+  '<svg class="bp-me-beam" width="96" height="96" viewBox="0 0 96 96">' +
+  '<defs><radialGradient id="bp-beam" cx="48" cy="48" r="46" gradientUnits="userSpaceOnUse">' +
+  '<stop offset="0.12" stop-color="#2F80ED" stop-opacity="0.6"/><stop offset="1" stop-color="#2F80ED" stop-opacity="0"/>' +
+  '</radialGradient></defs>' +
+  // 위(북쪽)를 향한 50° 부채꼴. 돌리는 것은 앱이 알려 준 방향만큼 상자째로
+  '<path d="M48 48 L27.7 4.5 A48 48 0 0 1 68.3 4.5 Z" fill="url(#bp-beam)"/>' +
+  '</svg><div class="bp-me"></div></div>';
+
+/** 방향을 돌릴 때 359° → 1° 를 한 바퀴 돌지 않고 2°만 돌도록, 지금 각도에서 가장 가까운 쪽으로 이어 붙인다 */
+export function nextRotation(current: number | null, heading: number): number {
+  if (current === null) return heading;
+  return current + ((((heading - current) % 360) + 540) % 360) - 180;
+}
 
 /**
  * 핀 · 이름 · 내 위치 모양. 지도를 감싼 상자에 bp-far가 붙으면(멀리 볼 때) 이름을 숨긴다.
@@ -144,11 +160,9 @@ export const PIN_CSS = `
 }
 .bp-selected .bp-label { font-size: 13px; font-weight: 800; }
 .bp-far .bp-pin:not(.bp-selected) .bp-label { display: none; }
-.bp-me-wrap { position: relative; width: 96px; height: 96px; }
-.bp-me-beam { position: absolute; inset: 0; display: none; border-radius: 50%;
-  background: conic-gradient(from -30deg, rgba(47,128,237,.7), rgba(47,128,237,.7) 60deg, transparent 60deg);
-  -webkit-mask: radial-gradient(circle, #000 12%, transparent 71%); mask: radial-gradient(circle, #000 12%, transparent 71%);
-  transition: transform .2s linear; }
+.bp-me-wrap { position: relative; width: 96px; height: 96px; pointer-events: none; }
+.bp-me-beam { position: absolute; left: 0; top: 0; display: none; transform-origin: 48px 48px;
+  transition: transform .3s ease-out; }
 .bp-me { position: absolute; left: 40px; top: 40px;
   width: 16px; height: 16px; border-radius: 50%; background: #2F80ED; border: 3px solid #fff; box-sizing: border-box;
   box-shadow: 0 0 0 6px rgba(47,128,237,.2), 0 1px 3px rgba(0,0,0,.3); }

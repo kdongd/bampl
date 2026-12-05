@@ -5,6 +5,7 @@ import {
   LABEL_ZOOM,
   MY_LOCATION_ANCHOR,
   MY_LOCATION_HTML,
+  MY_LOCATION_SIZE,
   naverMapScriptUrl,
   PIN_CSS,
   pinHtml,
@@ -89,15 +90,25 @@ export function NaverMap({ clientId, pins, selectedId, myLocation, recenter, onS
           return marker;
         });
 
-        me.current?.setMap(null);
-        me.current = myLocation
-          ? new maps.Marker({
-              map: map.current,
-              position: latLng(myLocation),
-              zIndex: 50,
-              icon: { content: MY_LOCATION_HTML, anchor: new maps.Point(MY_LOCATION_ANCHOR, MY_LOCATION_ANCHOR) },
-            })
-          : null;
+        // 내 위치 점은 한 번만 만들고 옮기기만 한다 (다시 만들면 깜빡인다)
+        if (myLocation && !me.current) {
+          me.current = new maps.Marker({
+            map: map.current,
+            position: latLng(myLocation),
+            zIndex: 50,
+            clickable: false,
+            icon: {
+              content: MY_LOCATION_HTML,
+              size: new maps.Size(MY_LOCATION_SIZE, MY_LOCATION_SIZE),
+              anchor: new maps.Point(MY_LOCATION_ANCHOR, MY_LOCATION_ANCHOR),
+            },
+          });
+        } else if (myLocation) {
+          me.current.setPosition(latLng(myLocation));
+        } else {
+          me.current?.setMap(null);
+          me.current = null;
+        }
 
         // 고른 매장이 바뀌면 그 매장으로 지도를 옮긴다
         const selected = pins.find((pin) => pin.id === selectedId);

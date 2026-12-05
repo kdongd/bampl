@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 /** 이 각도보다 적게 돌면 무시한다 (지도에 너무 자주 알리지 않게) */
-const MIN_CHANGE = 4;
+const MIN_CHANGE = 2;
 
 /**
  * 폰이 향한 방향 (북쪽 0°, 시계 방향). 지도의 내 위치 점에 빛으로 보여 준다.

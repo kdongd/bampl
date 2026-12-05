@@ -1,13 +1,12 @@
-import Feather from '@expo/vector-icons/Feather';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { CATEGORIES, getNeighborhoods } from '@/api/venues';
 import { BottomSheet, SheetOption } from '@/components/BottomSheet';
-import { Touchable } from '@/components/Touchable';
+import { Chip } from '@/components/Chip';
 import type { MyLocation } from '@/hooks/useMyLocation';
-import { colors, screenPadding } from '@/theme';
+import { screenPadding } from '@/theme';
 
 import { BUDGETS, budgetLabel, type VenueFilters } from './filters';
 
@@ -84,41 +83,8 @@ export function FilterBar({ filters, onChange, location, onToggleLocation, hideC
   );
 }
 
-type ChipProps = {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  icon?: keyof typeof Feather.glyphMap;
-  /** 누르면 고르는 시트가 열리는 칩 (아래 화살표) */
-  more?: boolean;
-};
-
-function Chip({ label, selected, onPress, icon, more }: ChipProps) {
-  const tint = selected ? colors.onAccent : colors.ink;
-  return (
-    <Touchable label={label} selected={selected} onPress={onPress} style={[styles.chip, selected && styles.selected]}>
-      {icon && <Feather name={icon} size={13} color={tint} />}
-      <Text style={[styles.label, { color: tint }]}>{label}</Text>
-      {more && <Feather name="chevron-down" size={14} color={tint} />}
-    </Touchable>
-  );
-}
-
 const styles = StyleSheet.create({
   // 세로로 늘어나지 않게 — 아래 목록이 남은 높이를 다 쓴다
   scroll: { flexGrow: 0 },
   row: { paddingHorizontal: screenPadding, paddingVertical: 10, gap: 6, alignItems: 'center' },
-  chip: {
-    minHeight: 34,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    borderRadius: 17,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.outline,
-    backgroundColor: colors.background,
-  },
-  selected: { backgroundColor: colors.accent, borderColor: colors.accent },
-  label: { fontSize: 13, fontWeight: '600' },
 });
