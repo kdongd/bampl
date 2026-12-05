@@ -26,6 +26,9 @@ export const colors = {
   tabLabel: '#6C6C6C',
   tabLabelActive: '#525252',
   tabActiveBackground: '#EFEEEC',
+  /** 아래 탭을 꾹 눌렀을 때 떠오르는 물방울 (반투명 흰색 + 옅은 테두리) */
+  tabDroplet: 'rgba(255, 255, 255, 0.72)',
+  tabDropletEdge: 'rgba(0, 0, 0, 0.08)',
   shade: 'rgba(0, 0, 0, 0.35)',
 } as const;
 
