@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { getMySavedEvents, MY_EVENT_SAVES_KEY } from '@/api/events';
 import { getMyReviews, getMySaves, MY_REVIEWS_KEY, MY_SAVES_KEY } from '@/api/venues';
 import { IconMessage } from '@/components/IconMessage';
 import { MenuRow } from '@/components/my/MenuRow';
@@ -20,13 +21,15 @@ import { colors, screenPadding, touchSize, typography } from '@/theme';
 const RECENT_PREVIEW = 10;
 
 /**
- * 마이페이지: 프로필 · 내 활동 요약(세이브 · 리뷰 · 최근 본 매장) · 최근 본 매장 · 나의 활동 · 로그아웃 · 앱 버전.
- * 계정 정보와 탈퇴는 설정 화면에 있다.
+ * 마이페이지: 프로필 · 내 활동 요약(저장 매장 · 저장 행사 · 최근 본 매장) · 최근 본 매장 · 나의 활동 · 로그아웃 · 앱 버전.
+ * 맨 위 바(닉네임 · 설정)는 스크롤 밖에 두어 내려도 위에 붙어 있다. 계정 정보와 탈퇴는 설정 화면에 있다.
  */
 export default function MyScreen() {
   const { ready, signedIn, me, signOut, openLogin } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const saves = useQuery({ queryKey: MY_SAVES_KEY, queryFn: getMySaves, enabled: signedIn });
+  const eventSaves = useQuery({ queryKey: MY_EVENT_SAVES_KEY, queryFn: getMySavedEvents, enabled: signedIn });
   const reviews = useQuery({ queryKey: MY_REVIEWS_KEY, queryFn: getMyReviews, enabled: signedIn });
   const recent = useRecentVenues();
 
@@ -39,9 +42,9 @@ export default function MyScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <Text accessibilityRole="header" style={typography.pageTitle}>
-          마이페이지
+      <View style={[styles.header, scrolled && styles.headerLine]}>
+        <Text accessibilityRole="header" numberOfLines={1} style={[typography.pageTitle, styles.headerTitle]}>
+          {me?.nickname ?? '마이페이지'}
         </Text>
         {me && (
           <Touchable label="설정" onPress={() => router.push('/settings')} style={styles.iconButton}>
@@ -59,25 +62,38 @@ export default function MyScreen() {
           action={{ label: '로그인 · 회원가입', onPress: () => openLogin('/my') }}
         />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          scrollEventThrottle={32}
+          onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 4)}>
           <View style={styles.profile}>
             <View style={styles.avatar}>
               <Feather name="user" size={28} color={colors.ink} />
             </View>
             <View style={styles.profileText}>
               <Text numberOfLines={1} style={styles.name}>
-                {me.email ?? '밤플 회원'}
+                {me.nickname ?? me.email ?? '밤플 회원'}
               </Text>
               <Text numberOfLines={1} style={styles.muted}>
-                {me.role === 'ADMIN' ? '관리자' : '일반 회원'} · {loginMethods(me)} 로그인
+                {me.nickname && me.email ? me.email : `${me.role === 'ADMIN' ? '관리자' : '일반 회원'} · ${loginMethods(me)} 로그인`}
               </Text>
             </View>
+          </View>
+          <View style={styles.inset}>
+            <Touchable label="프로필 관리" onPress={() => router.push('/profile')} style={styles.profileButton}>
+              <Text style={styles.profileButtonText}>{me.nickname ? '프로필 관리' : '닉네임 정하기'}</Text>
+            </Touchable>
           </View>
 
           <View style={styles.stats}>
             <Stat icon="bookmark" count={saves.data?.length} label="저장 매장" onPress={() => router.navigate('/saved')} />
             <View style={styles.statLine} />
-            <Stat icon="edit-3" count={reviews.data?.length} label="내 리뷰" onPress={() => router.push('/my-reviews')} />
+            <Stat
+              icon="calendar"
+              count={eventSaves.data?.length}
+              label="저장 행사"
+              onPress={() => router.navigate('/saved')}
+            />
             <View style={styles.statLine} />
             <Stat icon="clock" count={recent.length} label="최근 본 매장" onPress={() => router.push('/recent')} />
           </View>
@@ -109,7 +125,12 @@ export default function MyScreen() {
             <Text accessibilityRole="header" style={[typography.sectionTitle, styles.listTitle]}>
               나의 활동
             </Text>
-            <MenuRow icon="edit-3" label="내가 작성한 리뷰" onPress={() => router.push('/my-reviews')} />
+            <MenuRow
+              icon="edit-3"
+              label="내가 작성한 리뷰"
+              value={reviews.data ? `${reviews.data.length}` : undefined}
+              onPress={() => router.push('/my-reviews')}
+            />
           </View>
 
           <View style={[styles.footer, styles.inset]}>
@@ -153,7 +174,13 @@ const styles = StyleSheet.create({
     paddingRight: 6,
     paddingTop: 12,
     paddingBottom: 9,
+    backgroundColor: colors.background,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
   },
+  /** 내리면 바 아래에 얇은 줄이 생겨 내용과 나뉜다 */
+  headerLine: { borderColor: colors.line },
+  headerTitle: { flex: 1, marginRight: 8 },
   iconButton: { width: touchSize, height: touchSize, alignItems: 'center', justifyContent: 'center' },
   content: { paddingBottom: 36 },
   inset: { paddingHorizontal: screenPadding },
@@ -169,6 +196,15 @@ const styles = StyleSheet.create({
   profileText: { flex: 1, gap: 4 },
   name: { fontSize: 18, fontWeight: '700', letterSpacing: -0.4, color: colors.ink },
   muted: { fontSize: 13, color: colors.muted },
+  profileButton: {
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  profileButtonText: { fontSize: 14, fontWeight: '600', color: colors.ink },
   stats: {
     flexDirection: 'row',
     alignItems: 'center',
