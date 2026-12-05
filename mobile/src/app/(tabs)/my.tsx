@@ -1,9 +1,10 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Share, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { getMySavedEvents, MY_EVENT_SAVES_KEY } from '@/api/events';
 import { getMyReviews, getMySaves, MY_REVIEWS_KEY, MY_SAVES_KEY } from '@/api/venues';
@@ -79,9 +80,15 @@ export default function MyScreen() {
               </Text>
             </View>
           </View>
-          <View style={styles.inset}>
+          <View style={styles.profileButtons}>
             <Touchable label="프로필 관리" onPress={() => router.push('/profile')} style={styles.profileButton}>
-              <Text style={styles.profileButtonText}>{me.nickname ? '프로필 관리' : '닉네임 정하기'}</Text>
+              <Text style={styles.profileButtonText}>프로필 관리</Text>
+            </Touchable>
+            <Touchable
+              label="프로필 공유"
+              onPress={() => void shareProfile(me.nickname)}
+              style={styles.profileButton}>
+              <Text style={styles.profileButtonText}>프로필 공유</Text>
             </Touchable>
           </View>
 
@@ -145,6 +152,13 @@ export default function MyScreen() {
   );
 }
 
+/** 프로필 공유: 아직 공개 프로필 화면이 없어 닉네임과 밤플 링크를 보낸다 */
+async function shareProfile(nickname: string | null) {
+  const url = Linking.createURL('/');
+  const text = nickname ? `${nickname}님이 밤플에서 서울의 밤을 고르고 있어요.` : '밤플에서 서울의 밤을 골라 보세요.';
+  await Share.share({ message: `${text}\n${url}` }).catch(() => undefined);
+}
+
 type StatProps = {
   icon: ComponentProps<typeof Feather>['name'];
   /** 불러오는 중이면 undefined */
@@ -196,7 +210,9 @@ const styles = StyleSheet.create({
   profileText: { flex: 1, gap: 4 },
   name: { fontSize: 18, fontWeight: '700', letterSpacing: -0.4, color: colors.ink },
   muted: { fontSize: 13, color: colors.muted },
+  profileButtons: { flexDirection: 'row', gap: 8, paddingHorizontal: screenPadding },
   profileButton: {
+    flex: 1,
     minHeight: 40,
     alignItems: 'center',
     justifyContent: 'center',
