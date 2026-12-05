@@ -48,7 +48,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/me/**", "/api/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
-                        .requestMatchers("/api/venues/*/save", "/api/venues/*/review").authenticated()
+                        .requestMatchers("/api/venues/*/save", "/api/venues/*/review", "/api/events/*/save").authenticated()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().permitAll())
                 .oauth2ResourceServer(server -> server

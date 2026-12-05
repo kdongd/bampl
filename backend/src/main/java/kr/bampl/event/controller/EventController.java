@@ -10,6 +10,7 @@ import kr.bampl.event.dto.EventListResponse;
 import kr.bampl.event.dto.EventOccurrenceResponse;
 import kr.bampl.event.dto.EventSearchCondition;
 import kr.bampl.event.service.EventService;
+import kr.bampl.global.security.OptionalUser;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,9 +43,9 @@ public class EventController {
         return eventService.getEvents(condition, cursor, size);
     }
 
-    @Operation(summary = "행사 상세", description = "다가오는 회차 날짜들 · 예매 링크 포함")
+    @Operation(summary = "행사 상세", description = "다가오는 회차 날짜들 · 예매 링크 포함. 로그인했으면 내 저장 여부도.")
     @GetMapping("/{eventId}")
-    public EventDetailResponse getEvent(@PathVariable Long eventId) {
-        return eventService.getEvent(eventId);
+    public EventDetailResponse getEvent(@PathVariable Long eventId, @OptionalUser Long userId) {
+        return eventService.getEvent(eventId, userId);
     }
 }
