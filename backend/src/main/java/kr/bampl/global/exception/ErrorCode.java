@@ -26,7 +26,10 @@ public enum ErrorCode {
     EMAIL_CODE_INVALID(HttpStatus.BAD_REQUEST, "확인 코드가 맞지 않거나 만료되었습니다."),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해 주세요."),
     SOCIAL_LOGIN_FAILED(HttpStatus.BAD_GATEWAY, "소셜 로그인에 실패했습니다. 다시 시도해 주세요."),
-    SOCIAL_LOGIN_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 이 방법으로 로그인할 수 없습니다.");
+    SOCIAL_LOGIN_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 이 방법으로 로그인할 수 없습니다."),
+
+    // 행사
+    EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, "행사를 찾을 수 없습니다.");
 
     private final HttpStatus status;
     private final String message;
