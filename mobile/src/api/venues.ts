@@ -125,6 +125,23 @@ export function setVenueSaved(venueId: number, saved: boolean) {
   return request<void>(`/api/venues/${venueId}/save`, { method: saved ? 'PUT' : 'DELETE', auth: true });
 }
 
+/** 내 세이브 (로그인 필요). 최근에 세이브한 순 */
+export function getMySaves() {
+  return request<VenueSummary[]>('/api/me/saves', { auth: true });
+}
+
+/** 내가 쓴 리뷰 한 개 */
+export type MyReview = { venueId: number; venueName: string; rating: number; tags: string[]; updatedAt: string };
+
+/** 내가 쓴 리뷰 (로그인 필요). 최근에 쓰거나 고친 순 */
+export function getMyReviews() {
+  return request<MyReview[]>('/api/me/reviews', { auth: true });
+}
+
+/** 세이브하면 ['venues']를 다시 받으므로, 내 세이브 · 리뷰도 그 아래 키로 둔다 */
+export const MY_SAVES_KEY = ['venues', 'me', 'saves'] as const;
+export const MY_REVIEWS_KEY = ['venues', 'me', 'reviews'] as const;
+
 /** 이달의 밤플 한 자리: 순위 · 이번 달 받은 세이브 수 · 매장 */
 export type HotPlace = { rank: number; monthlySaves: number; venue: VenueSummary };
 

@@ -1,81 +1,201 @@
-import { useState } from 'react';
+import Feather from '@expo/vector-icons/Feather';
+import { useQuery } from '@tanstack/react-query';
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
+import { useState, type ComponentProps } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ActionButton } from '@/components/ActionButton';
-import { confirm } from '@/components/confirm';
-import { PageHeader } from '@/components/Headers';
+import { getMyReviews, getMySaves, MY_REVIEWS_KEY, MY_SAVES_KEY } from '@/api/venues';
+import { IconMessage } from '@/components/IconMessage';
+import { MenuRow } from '@/components/my/MenuRow';
+import { RecentVenueCard } from '@/components/my/RecentVenueCard';
 import { LoadingView } from '@/components/StateView';
 import { Touchable } from '@/components/Touchable';
 import { loginMethods } from '@/format/account';
 import { useAuth } from '@/state/Auth';
-import { colors, screenPadding } from '@/theme';
+import { clearRecentVenues, useRecentVenues } from '@/state/recentVenues';
+import { colors, screenPadding, touchSize, typography } from '@/theme';
 
-/** MY: 내 계정 · 로그아웃 · 탈퇴. 로그인 전에는 로그인 버튼 하나 */
+/** 최근 본 매장 가로 줄에 보여 줄 개수 */
+const RECENT_PREVIEW = 10;
+
+/**
+ * 마이페이지: 프로필 · 내 활동 요약(세이브 · 리뷰 · 최근 본 매장) · 최근 본 매장 · 나의 활동 · 로그아웃 · 앱 버전.
+ * 계정 정보와 탈퇴는 설정 화면에 있다.
+ */
 export default function MyScreen() {
-  const { ready, signedIn, me, signOut, withdraw, openLogin } = useAuth();
+  const { ready, signedIn, me, signOut, openLogin } = useAuth();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const saves = useQuery({ queryKey: MY_SAVES_KEY, queryFn: getMySaves, enabled: signedIn });
+  const reviews = useQuery({ queryKey: MY_REVIEWS_KEY, queryFn: getMyReviews, enabled: signedIn });
+  const recent = useRecentVenues();
 
-  async function run(action: () => Promise<void>, failMessage: string) {
+  const logout = async () => {
     setBusy(true);
-    setError('');
-    try {
-      await action();
-    } catch {
-      setError(failMessage);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const askWithdraw = async () => {
-    const ok = await confirm(
-      '탈퇴할까요?',
-      '이메일 · 로그인 수단 · 세이브한 매장이 지워지고 되돌릴 수 없어요. 남긴 리뷰는 누가 썼는지 모르게 남아요.',
-      '탈퇴',
-    );
-    if (ok) await run(withdraw, '탈퇴하지 못했어요. 다시 시도해 주세요.');
+    await signOut().catch(() => undefined);
+    clearRecentVenues();
+    setBusy(false);
   };
 
   return (
     <View style={styles.screen}>
-      <PageHeader title="마이" />
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={typography.pageTitle}>
+          마이페이지
+        </Text>
+        {me && (
+          <Touchable label="설정" onPress={() => router.push('/settings')} style={styles.iconButton}>
+            <Feather name="settings" size={22} color={colors.icon} />
+          </Touchable>
+        )}
+      </View>
+
       {!ready || (signedIn && !me) ? (
         <LoadingView />
+      ) : !me ? (
+        <IconMessage
+          icon="user"
+          message="로그인하면 세이브 · 리뷰 · 최근 본 매장을 한눈에 볼 수 있어요."
+          action={{ label: '로그인 · 회원가입', onPress: () => openLogin('/my') }}
+        />
       ) : (
-        <ScrollView contentContainerStyle={styles.section}>
-          <Text style={styles.muted}>내 계정</Text>
-          <Text style={styles.name}>{me ? (me.email ?? '밤플 회원') : '로그인하지 않았어요'}</Text>
-          {me && <Text style={styles.muted}>{loginMethods(me)}로 로그인</Text>}
+        <ScrollView contentContainerStyle={styles.content}>
+          <View style={styles.profile}>
+            <View style={styles.avatar}>
+              <Feather name="user" size={28} color={colors.ink} />
+            </View>
+            <View style={styles.profileText}>
+              <Text numberOfLines={1} style={styles.name}>
+                {me.email ?? '밤플 회원'}
+              </Text>
+              <Text numberOfLines={1} style={styles.muted}>
+                {me.role === 'ADMIN' ? '관리자' : '일반 회원'} · {loginMethods(me)} 로그인
+              </Text>
+            </View>
+          </View>
 
-          {me ? (
-            <ActionButton label="로그아웃" disabled={busy} onPress={() => run(signOut, '로그아웃하지 못했어요.')} />
-          ) : (
-            <ActionButton label="로그인 · 회원가입" onPress={() => openLogin('/my')} />
-          )}
-          {!!error && (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {error}
+          <View style={styles.stats}>
+            <Stat icon="bookmark" count={saves.data?.length} label="저장 매장" onPress={() => router.navigate('/saved')} />
+            <View style={styles.statLine} />
+            <Stat icon="edit-3" count={reviews.data?.length} label="내 리뷰" onPress={() => router.push('/my-reviews')} />
+            <View style={styles.statLine} />
+            <Stat icon="clock" count={recent.length} label="최근 본 매장" onPress={() => router.push('/recent')} />
+          </View>
+
+          <View style={styles.section}>
+            <View style={styles.sectionHead}>
+              <Text accessibilityRole="header" style={typography.sectionTitle}>
+                최근 본 매장
+              </Text>
+              {recent.length > 0 && (
+                <Touchable label="최근 본 매장 전체보기" role="link" onPress={() => router.push('/recent')} style={styles.more}>
+                  <Text style={styles.moreText}>전체보기</Text>
+                  <Feather name="chevron-right" size={15} color={colors.muted} />
+                </Touchable>
+              )}
+            </View>
+            {recent.length === 0 ? (
+              <Text style={[typography.empty, styles.inset]}>아직 본 매장이 없어요.</Text>
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
+                {recent.slice(0, RECENT_PREVIEW).map((venue) => (
+                  <RecentVenueCard key={venue.id} venue={venue} width={124} />
+                ))}
+              </ScrollView>
+            )}
+          </View>
+
+          <View style={[styles.section, styles.inset]}>
+            <Text accessibilityRole="header" style={[typography.sectionTitle, styles.listTitle]}>
+              나의 활동
             </Text>
-          )}
+            <MenuRow icon="edit-3" label="내가 작성한 리뷰" onPress={() => router.push('/my-reviews')} />
+          </View>
 
-          {me && (
-            <Touchable label="탈퇴하기" disabled={busy} onPress={askWithdraw} style={styles.withdraw}>
-              <Text style={styles.withdrawText}>탈퇴하기</Text>
+          <View style={[styles.footer, styles.inset]}>
+            <Touchable label="로그아웃" disabled={busy} onPress={logout} style={styles.logout}>
+              <Text style={styles.logoutText}>로그아웃</Text>
             </Touchable>
-          )}
+            <Text style={typography.meta}>앱 버전 {Constants.expoConfig?.version ?? '-'}</Text>
+          </View>
         </ScrollView>
       )}
     </View>
   );
 }
 
+type StatProps = {
+  icon: ComponentProps<typeof Feather>['name'];
+  /** 불러오는 중이면 undefined */
+  count: number | undefined;
+  label: string;
+  onPress: () => void;
+};
+
+/** 내 활동 요약 한 칸: 라인 아이콘 · 굵은 개수 · 이름 */
+function Stat({ icon, count, label, onPress }: StatProps) {
+  return (
+    <Touchable label={`${label} ${count ?? ''}`} onPress={onPress} style={styles.stat}>
+      <Feather name={icon} size={22} color={colors.ink} />
+      <Text style={styles.statCount}>{count ?? '-'}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </Touchable>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  section: { paddingHorizontal: screenPadding, paddingVertical: 10, gap: 10 },
-  muted: { color: colors.muted, fontSize: 14, lineHeight: 21 },
-  name: { color: colors.ink, fontSize: 20, fontWeight: '700' },
-  error: { color: '#9A331C', fontSize: 14 },
-  withdraw: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: 24 },
-  withdrawText: { color: colors.muted, fontSize: 13, textDecorationLine: 'underline' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: screenPadding,
+    paddingRight: 6,
+    paddingTop: 12,
+    paddingBottom: 9,
+  },
+  iconButton: { width: touchSize, height: touchSize, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingBottom: 36 },
+  inset: { paddingHorizontal: screenPadding },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: screenPadding, paddingVertical: 12 },
+  avatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.panel,
+  },
+  profileText: { flex: 1, gap: 4 },
+  name: { fontSize: 18, fontWeight: '700', letterSpacing: -0.4, color: colors.ink },
+  muted: { fontSize: 13, color: colors.muted },
+  stats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: screenPadding,
+    marginTop: 8,
+    paddingVertical: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+  },
+  stat: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 12 },
+  statLine: { width: StyleSheet.hairlineWidth, height: 44, backgroundColor: colors.line },
+  statCount: { fontSize: 18, fontWeight: '800', color: colors.ink },
+  statLabel: { fontSize: 12, color: colors.muted },
+  section: { paddingTop: 24 },
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: screenPadding,
+    paddingRight: 6,
+    marginBottom: 4,
+  },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 2, height: touchSize, paddingHorizontal: 10 },
+  moreText: { fontSize: 13, color: colors.muted },
+  rail: { paddingHorizontal: screenPadding, gap: 10 },
+  listTitle: { marginBottom: 2 },
+  footer: { marginTop: 28, gap: 6, alignItems: 'flex-start' },
+  logout: { minHeight: touchSize, justifyContent: 'center' },
+  logoutText: { fontSize: 15, fontWeight: '600', color: colors.ink, textDecorationLine: 'underline' },
 });
