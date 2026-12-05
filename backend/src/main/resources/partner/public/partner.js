@@ -56,6 +56,20 @@ function copyArea(id,token){
 function completed(attempt){
   $('consent').hidden=true;$('done').hidden=false;$('receivedVenue').textContent=attempt.receipt.venue;
   $('receiptId').textContent=attempt.receipt.id;$('receivedAt').textContent=seoul(attempt.receipt.signedAt);
+  const receipt=attempt.receipt;
+  if(/^010[0-9]{8}$/.test(receipt.smsNumber)){
+    const phone=receipt.smsNumber.replace(/^(010)([0-9]{4})([0-9]{4})$/,'$1-$2-$3');
+    const message='[밤플 매장 등록 승인] '+receipt.venue+' / 접수번호 '+receipt.id+
+      ' / 이 매장의 대표자 또는 위임받은 담당자로서 밤플 매장 등록을 승인합니다.';
+    $('smsPhone').textContent=phone;$('smsMessage').textContent=message;
+    const apple=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    $('sendSms').href='sms:'+receipt.smsNumber+(apple?'&':'?')+'body='+encodeURIComponent(message);
+    $('copySms').onclick=async()=>{
+      try{await navigator.clipboard.writeText(message);$('smsStatus').textContent='문구를 복사했습니다.';}
+      catch{$('smsStatus').textContent='위 문구를 길게 눌러 복사해 주세요.';}
+    };
+    $('smsApproval').hidden=false;
+  }
   copyArea(attempt.receipt.id,attempt.copySecret);window.scrollTo(0,0);
 }
 async function form(){
@@ -96,7 +110,7 @@ async function form(){
       for(const el of document.querySelectorAll('.clause'))el.remove();checks.length=0;
       for(const c of policy.clauses){
         const row=document.createElement('div');row.className='row clause';
-        const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';checks.push(box);label.append(box,c.title);
+        const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';checks.push(box);const title=document.createElement('span');title.textContent=c.title;label.append(box,title);
         const btn=document.createElement('button');btn.type='button';btn.textContent='전문 보기';btn.setAttribute('aria-label',c.title+' 전문 보기');btn.onclick=()=>showModal(c.title,c.text);
         row.append(label,btn);$('choices').append(row);
       }

@@ -8,7 +8,7 @@ let access='',cache,active,detail,busy=false;
 function lock(){
   access='';cache=null;active=null;detail=null;
   for(const id of ['rows','history','summary','snapshot','title','result','copyLink','stats'])$(id).replaceChildren();
-  for(const id of ['password','approval','materials','address','description','note','venueId','latitude','longitude','until','query','date'])$(id).value='';
+  for(const id of ['password','channelSource','approval','materials','address','description','note','venueId','latitude','longitude','until','query','date'])$(id).value='';
   $('panel').hidden=true;$('detail').hidden=true;$('gate').hidden=false;
 }
 $('logout').onclick=()=>{lock();sessionStorage.setItem('bampl.partner.locked','yes');location.reload();};
@@ -54,7 +54,8 @@ async function openItem(id){
   if(w.keep_until)$('summary').append(document.createTextNode(' · 예외 보존 '+t(w.keep_until)+' / '+w.keep_reason));
   $('snapshot').textContent=e.policy.clauses.map(c=>'[동의] '+c.title+'\n'+c.text).join('\n\n')+'\n\n'+e.policy.signature+'\n원본 검증값 '+detail.original.digest;
   $('history').replaceChildren(...detail.history.map(h=>{const p=document.createElement('p');p.textContent=t(h.happened_at)+' · '+(verbs[h.action]||h.action)+' · '+(h.actor?'운영자 #'+h.actor:'제출자')+' · '+h.details;return p;}));
-  for(const k of ['note','approval','materials','venueId','latitude','longitude','description','until'])$(k).value='';
+  for(const k of ['note','channelSource','approval','materials','venueId','latitude','longitude','description','until'])$(k).value='';
+  $('authorityMatched').checked=false;
   $('address').value=e.address;$('verifyFields').hidden=!['PENDING','HOLD'].includes(w.status);$('venueFields').hidden=w.status!=='VERIFIED';
   $('files').replaceChildren();for(const format of ['pdf','png','jpg'])button(format.toUpperCase()+' 저장',()=>download(format),$('files'));
   $('actions').replaceChildren();$('keeps').replaceChildren();
@@ -71,10 +72,14 @@ async function download(format){
 }
 async function change(action){
   if(busy)return;
+  if(action==='VERIFY'&&(!$('channelSource').value.trim()||!$('approval').value.trim()||!$('materials').value.trim()||!$('authorityMatched').checked)){
+    $('result').textContent='공식 연락처 출처, 승인 답장과 자료를 기록하고 권한 확인란을 선택해 주세요.';
+    $('verifyFields').scrollIntoView({block:'start'});return;
+  }
   if(['WITHDRAW','REJECT','REGISTER','RELEASE'].includes(action)&&!confirm(verbs[action]+' 처리를 진행할까요? 종료된 접수는 별도 보존 근거가 없으면 개인 기록과 사본이 파기됩니다.'))return;
   busy=true;try{
     const num=id=>$(id).value===''?null:Number($(id).value);
-    const body={action,note:$('note').value,approval:$('approval').value,materials:$('materials').value,
+    const body={action,channelSource:$('channelSource').value,authorityMatched:$('authorityMatched').checked,note:$('note').value,approval:$('approval').value,materials:$('materials').value,
       until:$('until').value?$('until').value+':00+09:00':null,venueId:num('venueId'),category:$('category').value,
       neighborhoodId:num('neighborhood'),address:$('address').value,latitude:num('latitude'),longitude:num('longitude'),description:$('description').value};
     const result=await(await request('/'+active,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();

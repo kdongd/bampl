@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class PartnerAdmin {
     record Change(@NotBlank String action,@Size(max=1800) String note,@Size(max=1500) String approval,
-                  @Size(max=1500) String materials,OffsetDateTime until,Long venueId,
+                  @Size(max=1500) String materials,@Size(max=400) String channelSource,boolean authorityMatched,OffsetDateTime until,Long venueId,
                   @Size(max=20) String category,Long neighborhoodId,@Size(max=200) String address,
                   Double latitude,Double longitude,@Size(max=1000) String description) {}
     private final JdbcTemplate db;
@@ -59,7 +59,10 @@ class PartnerAdmin {
             case "HOLD" -> { allowed(state,"PENDING","HOLD"); requireText(note); state="HOLD"; }
             case "VERIFY" -> {
                 allowed(state,"PENDING","HOLD"); requireText(c.approval()); requireText(c.materials());
-                note=receipts.encode(Map.of("공식 경로·확인 일시·요청 및 회신",c.approval(),"승인 자료 및 출처",c.materials(),"메모",note));
+                requireText(c.channelSource());
+                if(!c.authorityMatched()) throw PartnerInputs.invalid();
+                note=receipts.encode(Map.of("독립적으로 확인한 연락 경로",c.channelSource(),
+                        "서명자 성명·승인 권한과 게시 범위 확인",true,"확인 일시·요청 및 회신",c.approval(),"승인 자료 및 출처",c.materials(),"메모",note));
                 db.update("UPDATE partner_cases SET verified_at=? WHERE id=?",OffsetDateTime.now(clock),id);
                 state="VERIFIED";
             }

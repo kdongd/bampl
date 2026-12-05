@@ -124,7 +124,11 @@ class PartnerFlowTest {
         UUID id=receive(submission());
         change(id,Map.of("action","REGISTER")).andExpect(status().isConflict());
         change(id,Map.of("action","VERIFY","approval","회신")).andExpect(status().isBadRequest());
-        change(id,Map.of("action","VERIFY","approval","가상 공식 계정 승인 회신","materials","텍스트만")).andExpect(status().isOk());
+        change(id,Map.of("action","VERIFY","approval","회신","materials","텍스트만")).andExpect(status().isBadRequest());
+        change(id,Map.of("action","VERIFY","approval","회신","materials","텍스트만","channelSource","매장 홈페이지"))
+                .andExpect(status().isBadRequest());
+        change(id,Map.of("action","VERIFY","approval","가상 공식 계정 승인 회신","materials","텍스트만",
+                "channelSource","직접 찾은 매장 홈페이지","authorityMatched",true)).andExpect(status().isOk());
         long neighborhood=db.queryForObject("SELECT min(id) FROM neighborhoods",Long.class);
         change(id,Map.of("action","REGISTER","category","BAR","address","시험 주소","neighborhoodId",neighborhood,
                 "latitude",37.55,"longitude",127.02)).andExpect(status().isOk());

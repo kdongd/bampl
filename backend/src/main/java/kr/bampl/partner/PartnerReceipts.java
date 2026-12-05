@@ -18,7 +18,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 class PartnerReceipts {
-    record Receipt(UUID id, String venue, String signedAt) {}
+    record Receipt(UUID id, String venue, String signedAt, String smsNumber) {}
+    private final String smsNumber;
     record Original(Evidence evidence, String digest) {}
     record Document(String filename, String type, byte[] bytes) {}
     private final JdbcTemplate db;
@@ -26,7 +27,10 @@ class PartnerReceipts {
     private final Clock clock;
     private final PartnerPolicy terms;
     private final PartnerRenderer renderer;
-    PartnerReceipts(JdbcTemplate db, ObjectMapper json, Clock clock, PartnerPolicy terms, PartnerRenderer renderer) {
+    PartnerReceipts(JdbcTemplate db, ObjectMapper json, Clock clock, PartnerPolicy terms, PartnerRenderer renderer,
+                    @org.springframework.beans.factory.annotation.Value("${bampl.partner.sms-number:}") String smsNumber) {
+        if(!smsNumber.isEmpty() && !smsNumber.matches("010[0-9]{8}")) throw new IllegalArgumentException("운영자 문자 수신번호 형식을 확인하세요.");
+        this.smsNumber=smsNumber;
         this.db=db; this.json=json; this.clock=clock; this.terms=terms; this.renderer=renderer;
     }
 
@@ -49,7 +53,7 @@ class PartnerReceipts {
                     || !map.equals(e.mapUrl()) || !input.version().equals(e.policy().version())) {
                 throw PartnerInputs.conflict("이미 다른 내용으로 접수되었습니다.");
             }
-            return new Receipt(existing.getFirst(),venue,e.signedAt());
+            return new Receipt(existing.getFirst(),venue,e.signedAt(),smsNumber);
         }
         var policy=terms.current();
         if (!policy.open()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"접수 준비 중입니다.");
@@ -64,7 +68,7 @@ class PartnerReceipts {
                 """,id,requestHash,now,Hashes.sha256(input.copySecret()),now.plusHours(24));
         db.update("INSERT INTO partner_originals VALUES (?,?,?)",id,snapshot,Hashes.sha256(snapshot));
         db.update("INSERT INTO partner_history(case_id,action,details) VALUES (?,'SUBMITTED','접수')",id);
-        return new Receipt(id,venue,evidence.signedAt());
+        return new Receipt(id,venue,evidence.signedAt(),smsNumber);
     }
 
     Original original(UUID id) {
@@ -87,7 +91,7 @@ class PartnerReceipts {
                 """,UUID.class,Hashes.sha256(key),Hashes.sha256(token),OffsetDateTime.now(clock));
         if(ids.isEmpty()) throw missing();
         var evidence=original(ids.getFirst()).evidence();
-        return new Receipt(ids.getFirst(),evidence.venue(),evidence.signedAt());
+        return new Receipt(ids.getFirst(),evidence.venue(),evidence.signedAt(),smsNumber);
     }
 
     @Transactional

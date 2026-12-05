@@ -10,8 +10,12 @@
 <details><summary>제출 당시 전문·서명 확인</summary><article id="snapshot"></article></details><div class="actions" id="files"></div>
 <h2>처리 이력</h2><div id="history"></div>
 <label class="field">운영 기록 또는 처리 사유<textarea id="note" maxlength="1800" placeholder="철회·재발급은 권한을 확인한 근거도 적어 주세요"></textarea></label>
-<div id="verifyFields"><label class="field">매장 승인 확인 근거<textarea id="approval" maxlength="1500" placeholder="공식 채널, 회신 시각, 요청 및 답장 내용"></textarea></label>
-<label class="field">승인받은 자료와 출처<textarea id="materials" maxlength="1500" placeholder="게시할 파일별 식별값·권리자·출처 또는 텍스트만 게시"></textarea></label></div>
+<div id="verifyFields"><h2>매장 측 권한 확인</h2>
+<p>수신한 문자의 매장명과 접수번호를 대조하세요. 발신번호가 독립적으로 확인한 매장 번호나 기존 담당자 번호인지 확인하세요. 처음 보는 개인번호면 매장 공식 연락처에 별도로 확인하세요. 접수번호를 제시하고 매장 측이 서명자 성명·권한과 게시 범위를 직접 밝혀 답하도록 요청하세요. 불일치하거나 답장이 없으면 보류하세요.</p>
+<label class="field">공식 연락처를 확인한 출처<input id="channelSource" maxlength="400" placeholder="예: 직접 검색한 매장 공식 홈페이지의 문의 경로"></label>
+<label class="field">매장 승인 확인 근거<textarea id="approval" maxlength="1500" placeholder="공식 채널, 회신 시각, 요청 및 답장 내용"></textarea></label>
+<label class="field">승인받은 자료와 출처<textarea id="materials" maxlength="1500" placeholder="게시할 파일별 식별값·권리자·출처 또는 텍스트만 게시"></textarea></label>
+<label class="authorityCheck"><input id="authorityMatched" type="checkbox"><span>회신에서 서명자 성명과 대표·위임 권한, 게시할 자료에 대한 승인을 확인했습니다.</span></label></div>
 <div id="venueFields"><h2>밤플에 매장 공개</h2><label class="field">기존 비공개 매장 번호 (있을 때)<input id="venueId" type="number" min="1"></label>
 <p>번호를 비워 두면 다음 정보로 매장을 새로 만듭니다.</p><label class="field">업종<select id="category"><option value="CLUB">클럽</option><option value="LOUNGE_BAR">라운지바</option><option value="BAR">칵테일바</option><option value="SOLO_BAR">혼술바</option></select></label>
 <label class="field">동네<select id="neighborhood"></select></label><label class="field">공개할 매장 주소<input id="address" maxlength="200"></label>
