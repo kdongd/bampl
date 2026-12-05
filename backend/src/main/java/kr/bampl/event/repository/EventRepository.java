@@ -19,8 +19,9 @@ public interface EventRepository extends JpaRepository<Event, Long> {
      */
     @EntityGraph(attributePaths = {"venue", "neighborhood"})
     @Query("""
-            select e from Event e
+            select e from Event e left join e.venue v
             where e.status = kr.bampl.event.entity.EventStatus.PUBLISHED
+              and (v.id is null or v.status = kr.bampl.venue.entity.VenueStatus.PUBLISHED)
               and e.startsAt < :toExclusive
               and (e.startsAt >= :fromInclusive
                    or (size(e.weekdays) > 0 and (e.repeatUntil is null or e.repeatUntil >= :fromDate)))

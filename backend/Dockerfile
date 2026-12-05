@@ -3,6 +3,9 @@
 # - mobile 폴더에서 npx expo export --platform web --output-dir ../backend/build/web → 앱의 웹 버전
 FROM eclipse-temurin:21-jre
 
+# 서버 증빙 파일의 한글 렌더링에 쓰는 글꼴
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-nanum fontconfig && apt-get clean
+
 WORKDIR /app
 COPY build/libs/bampl.jar app.jar
 

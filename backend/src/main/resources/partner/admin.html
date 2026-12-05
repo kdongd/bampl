@@ -1,0 +1,27 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>밤플 · 등록 관리</title><link rel="stylesheet" href="/partner/assets/partner.css"><script defer src="/partner/assets/admin.js"></script></head>
+<body><main class="admin"><header><img src="/partner/assets/logo.png" alt="밤플"><small>운영자 전용</small></header>
+<section id="gate"><h1>운영자 로그인</h1><form id="loginForm"><label class="field">이메일<input id="email" type="email" required autocomplete="username"></label>
+<label class="field">비밀번호<input id="password" type="password" required autocomplete="current-password"></label><button class="cta">로그인</button></form><p id="gateStatus" role="status"></p></section>
+<section id="panel" hidden><h1>매장 등록 관리</h1><button id="logout">화면 잠그기</button><div class="stats" id="stats"></div>
+<label class="field">매장명 검색<input id="query" type="search"></label><label class="field">접수일<input id="date" type="date"></label>
+<label class="field">진행 상태<select id="filter"><option value="">전체</option></select></label><div id="rows"></div><p id="listStatus" role="status"></p></section>
+<section id="detail" hidden><button id="back">‹ 접수 목록</button><h1 id="title"></h1><div id="summary"></div>
+<details><summary>제출 당시 전문·서명 확인</summary><article id="snapshot"></article></details><div class="actions" id="files"></div>
+<h2>처리 이력</h2><div id="history"></div>
+<label class="field">운영 기록 또는 처리 사유<textarea id="note" maxlength="1800" placeholder="철회·재발급은 권한을 확인한 근거도 적어 주세요"></textarea></label>
+<div id="verifyFields"><h2>매장 측 권한 확인</h2>
+<p>수신한 문자의 매장명과 접수번호를 대조하세요. 발신번호가 독립적으로 확인한 매장 번호나 기존 담당자 번호인지 확인하세요. 처음 보는 개인번호면 매장 공식 연락처에 별도로 확인하세요. 접수번호를 제시하고 매장 측이 서명자 성명·권한과 게시 범위를 직접 밝혀 답하도록 요청하세요. 불일치하거나 답장이 없으면 보류하세요.</p>
+<label class="field">공식 연락처를 확인한 출처<input id="channelSource" maxlength="400" placeholder="예: 직접 검색한 매장 공식 홈페이지의 문의 경로"></label>
+<label class="field">매장 승인 확인 근거<textarea id="approval" maxlength="1500" placeholder="공식 채널, 회신 시각, 요청 및 답장 내용"></textarea></label>
+<label class="field">승인받은 자료와 출처<textarea id="materials" maxlength="1500" placeholder="게시할 파일별 식별값·권리자·출처 또는 텍스트만 게시"></textarea></label>
+<label class="authorityCheck"><input id="authorityMatched" type="checkbox"><span>승인 문자를 수신했고, 매장 측의 등록 권한과 게시할 자료를 확인했습니다.</span></label></div>
+<div id="venueFields"><h2>밤플에 매장 공개</h2><label class="field">기존 비공개 매장 번호 (있을 때)<input id="venueId" type="number" min="1"></label>
+<p>번호를 비워 두면 다음 정보로 매장을 새로 만듭니다.</p><label class="field">업종<select id="category"><option value="CLUB">클럽</option><option value="LOUNGE_BAR">라운지바</option><option value="BAR">칵테일바</option><option value="SOLO_BAR">혼술바</option></select></label>
+<label class="field">동네<select id="neighborhood"></select></label><label class="field">공개할 매장 주소<input id="address" maxlength="200"></label>
+<label class="field">위도<input id="latitude" type="number" step="any"></label><label class="field">경도<input id="longitude" type="number" step="any"></label>
+<label class="field">매장 소개<textarea id="description" maxlength="1000"></textarea></label></div>
+<details><summary>법정 보존·실제 분쟁 예외</summary><p>종료 처리 전 해당 건의 법적 근거와 필요한 증거를 기록하고 만료일을 설정하세요. 근거가 끝나면 보존을 해제하세요.</p>
+<label class="field">보존 만료 일시 (한국 시간)<input type="datetime-local" id="until"></label><div class="actions" id="keeps"></div></details>
+<div class="actions" id="actions"></div><p id="result" role="status"></p><div id="copyLink"></div></section>
+</main></body></html>

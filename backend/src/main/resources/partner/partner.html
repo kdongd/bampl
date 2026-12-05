@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><title>밤플 · 매장 등록 안내</title>
+<link rel="stylesheet" href="/partner/assets/partner.css"><script defer src="/partner/assets/partner.js"></script></head>
+<body><main><header><img src="/partner/assets/logo.png" alt="밤플"><small id="step">STEP 01 / 02</small></header>
+<section id="intro" hidden>
+<h1>밤플에 매장을<br>소개해도 될까요?</h1>
+<p>안녕하세요. 개발자 취업을 준비하며 밤플을 직접 만들고 있습니다. 밤플은 서울의 바와 클럽, 행사 일정을 찾아보는 서비스입니다. 출시를 앞두고 사장님의 매장도 소개하고 싶어 연락드렸습니다.</p>
+<a class="link" href="https://bampl.kr/" target="_blank" rel="noopener noreferrer">밤플 직접 둘러보기 · bampl.kr ↗</a>
+<div class="gallery" id="gallery" aria-label="밤플 실제 서비스 화면"></div>
+<div class="caption"><div><strong id="caption"></strong><small id="description"></small></div><div class="pager"><button id="prev" aria-label="이전 화면">‹</button><small id="count"></small><button id="next" aria-label="다음 화면">›</button></div></div>
+<small>실제 밤플 화면 · 매장과 활동 수치는 시연용입니다. 눌러서 전체 화면을 볼 수 있습니다.</small>
+<div class="conditions"><h2>초기 등록은 무료입니다.</h2><p>가입·앱 설치·결제 없이 매장명, 위치, 서명하실 분의 성함만 입력합니다. 유료 광고 의무는 없습니다. 게시 전에 밤플이 매장 공식 연락처로 신청 권한과 사용할 자료를 다시 확인합니다.</p>
+<p class="contact"><span id="operatorLabel">밤플 운영자</span><a href="mailto:kimdongd2@naver.com">kimdongd2@naver.com</a></p><details><summary>등록 후 수정하거나 철회하려면</summary><p>위 이메일로 매장명과 요청 내용을 보내 주세요. 철회 메일에 1영업일 안에 답장하고, 매장 측 요청으로 확인한 당일에 비공개합니다.</p></details></div>
+<footer><a class="cta" href="/partner/consent">매장 등록 동의하기 →</a></footer></section>
+<section id="consent" hidden><a class="link" href="/partner">‹ 서비스 소개</a><h1>매장 등록 동의</h1><p>아래 내용을 확인하고 문자 앱에서 전송하면 신청이 끝납니다. 나머지 정보는 밤플이 직접 등록합니다.</p>
+<form id="entry"><label class="field">매장명<input id="venue" maxlength="100" placeholder="운영 중인 매장 이름" required></label>
+<label class="field"><span id="placeLabel">네이버 지도 링크</span><input id="place" type="url" maxlength="1000" placeholder="네이버 지도 공유 링크 붙여넣기" required></label>
+<button type="button" class="link" id="switcher">링크 대신 주소 입력</button><small id="placeError" role="status"></small>
+<div id="choices"><label class="row"><input type="checkbox" id="all"><b>필수 동의 전체 확인 및 동의</b></label></div>
+<div class="notice" id="privacyHint">서명자 성명과 접수 기록은 승인 권한 확인과 증빙에 사용합니다. <b>미확인 접수는 최대 30일, 승인 기록은 등록 준비·게시 기간 동안</b> 보관합니다. 종료 후 예외는 개인정보 전문에서 확인할 수 있습니다. 동의를 거부하면 온라인 접수가 어렵습니다.</div>
+<label class="field">서명자 성명<input id="signer" maxlength="80" autocomplete="name" placeholder="성함을 입력해 주세요" required></label><p id="signature"></p>
+<button class="cta" type="submit" id="submit" disabled>문자로 등록 신청하기</button></form>
+<p id="status" class="status" role="status"></p><button type="button" id="reloadPolicy" hidden>동의서 다시 확인</button></section>
+<section id="done" hidden><h1>문자를 전송하면 신청이 끝납니다.</h1><p>이미 보내셨다면 이 화면을 닫으셔도 됩니다. 밤플이 문자와 매장 정보를 확인한 뒤 등록합니다.</p>
+<dl><dt>매장명</dt><dd id="receivedVenue"></dd><dt>접수번호</dt><dd id="receiptId"></dd><dt>동의 완료 일시</dt><dd id="receivedAt"></dd></dl>
+<div id="smsApproval" hidden><details><summary>문자 앱이 열리지 않았나요?</summary>
+<p>아래 번호로 매장명과 접수번호가 담긴 승인 문자를 보내 주세요.</p>
+<p class="contact"><span>밤플 운영자</span><strong id="smsPhone"></strong></p>
+<a class="link" id="sendSms">문자 앱 다시 열기</a>
+<p id="smsMessage"></p><button type="button" id="copySms">문구 복사</button><small id="smsStatus" role="status"></small></details></div></section>
+<section id="copyArea" hidden><h2>동의서 사본</h2><p>사본에는 서명자의 이름이 포함됩니다. 발급 후 24시간 동안 저장할 수 있습니다.</p><button class="cta" id="download">동의서 사본 저장 (PDF)</button><p id="copyStatus" role="status"></p><small>재발급 또는 철회 문의 · <a href="mailto:kimdongd2@naver.com">kimdongd2@naver.com</a></small></section>
+<noscript>동의서를 확인하고 접수하려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
+<dialog id="modal"><div class="modalHead"><strong id="modalTitle"></strong><button id="close" aria-label="닫기">닫기</button></div><article id="fullText"></article><img id="large" alt="" hidden></dialog>
+</main></body></html>

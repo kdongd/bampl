@@ -26,6 +26,11 @@ jobs:
       # Gradle 다운로드·의존성을 캐시해서 다음 실행을 빠르게 한다
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: 동의서 검증용 한글 글꼴 준비
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-nanum fontconfig
+
       - name: 빌드·테스트
         run: ./gradlew build
 

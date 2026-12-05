@@ -14,10 +14,11 @@ public interface EventSaveRepository extends JpaRepository<EventSave, EventSaveI
     @Query("""
             select s from EventSave s
             join fetch s.event e
-            left join fetch e.venue
+            left join fetch e.venue v
             join fetch e.neighborhood
             where s.id.userId = :userId
               and e.status = kr.bampl.event.entity.EventStatus.PUBLISHED
+              and (v.id is null or v.status = kr.bampl.venue.entity.VenueStatus.PUBLISHED)
             order by s.createdAt desc
             """)
     List<EventSave> findMine(@Param("userId") Long userId);
