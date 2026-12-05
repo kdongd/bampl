@@ -8,9 +8,9 @@ import kr.bampl.auth.dto.LoginResponse;
 import kr.bampl.auth.entity.EmailCodePurpose;
 import kr.bampl.global.exception.BusinessException;
 import kr.bampl.global.exception.ErrorCode;
-import kr.bampl.user.dto.MeResponse;
 import kr.bampl.user.entity.User;
 import kr.bampl.user.repository.UserRepository;
+import kr.bampl.user.service.MeMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,6 +25,7 @@ public class AuthService {
     private final EmailCodeService emailCodeService;
     private final TokenService tokenService;
     private final PasswordEncoder passwordEncoder;
+    private final MeMapper meMapper;
 
     /** 이메일은 앞뒤 공백을 지우고 소문자로 맞춰 저장 · 비교한다 */
     public static String normalize(String email) {
@@ -44,7 +45,7 @@ public class AuthService {
         emailCodeService.verify(email, EmailCodePurpose.SIGNUP, request.code());
 
         User user = userRepository.save(User.withPassword(email, passwordEncoder.encode(request.password())));
-        return LoginResponse.of(tokenService.issue(user), MeResponse.from(user));
+        return LoginResponse.of(tokenService.issue(user), meMapper.toResponse(user));
     }
 
     @Transactional
@@ -52,7 +53,7 @@ public class AuthService {
         User user = userRepository.findByEmail(normalize(request.email()))
                 .filter(found -> found.hasPassword() && passwordEncoder.matches(request.password(), found.getPasswordHash()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.LOGIN_FAILED));
-        return LoginResponse.of(tokenService.issue(user), MeResponse.from(user));
+        return LoginResponse.of(tokenService.issue(user), meMapper.toResponse(user));
     }
 
     /**

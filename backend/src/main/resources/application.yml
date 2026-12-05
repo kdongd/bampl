@@ -15,6 +15,11 @@ spring:
       hibernate:
         # 목록에서 매장마다 가격·분위기를 따로 조회하지 않고, 최대 100개씩 묶어서 가져온다 (N+1 방지)
         default_batch_fetch_size: 100
+  servlet:
+    multipart:
+      # 프로필 사진: 앱이 줄여서 올리므로 5MB면 넉넉하다
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 server:
   port: 8187

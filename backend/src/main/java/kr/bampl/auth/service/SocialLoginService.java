@@ -11,10 +11,10 @@ import kr.bampl.auth.social.SocialProfile;
 import kr.bampl.global.exception.BusinessException;
 import kr.bampl.global.exception.ErrorCode;
 import kr.bampl.global.exception.ErrorResponse.FieldError;
-import kr.bampl.user.dto.MeResponse;
 import kr.bampl.user.entity.SocialProvider;
 import kr.bampl.user.entity.User;
 import kr.bampl.user.repository.UserRepository;
+import kr.bampl.user.service.MeMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,6 +39,7 @@ public class SocialLoginService {
     private final UserRepository userRepository;
     private final TokenService tokenService;
     private final PasswordEncoder passwordEncoder;
+    private final MeMapper meMapper;
 
     public String start(SocialProvider provider, String returnUrl) {
         String state = store.startAttempt(provider, returnUrls.validate(returnUrl));
@@ -118,6 +119,6 @@ public class SocialLoginService {
     }
 
     private LoginResponse login(User user) {
-        return LoginResponse.of(tokenService.issue(user), MeResponse.from(user));
+        return LoginResponse.of(tokenService.issue(user), meMapper.toResponse(user));
     }
 }
