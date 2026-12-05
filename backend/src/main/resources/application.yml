@@ -19,6 +19,17 @@ spring:
 server:
   port: 8187
 
+management:
+  endpoints:
+    web:
+      # 서버 상태 확인 주소 하나만 연다. 배포 서비스가 이 주소로 살아 있는지 본다
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # DB 연결까지 확인하지만, 밖에는 UP · DOWN만 보여 준다
+      show-details: never
+
 bampl:
   storage:
     # 사진 저장소 주소. 로컬 · 테스트는 가짜 주소, 운영은 application-prod.yml에서 환경 변수로 받는다
