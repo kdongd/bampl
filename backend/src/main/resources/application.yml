@@ -23,3 +23,24 @@ bampl:
   storage:
     # 사진 저장소 주소. 로컬 · 테스트는 가짜 주소, 운영은 application-prod.yml에서 환경 변수로 받는다
     public-url: http://127.0.0.1:8187/files
+  auth:
+    # 로그인 토큰 서명 키. 로컬 · 테스트용 값이며, 운영은 application-prod.yml에서 환경 변수로 받는다
+    token-secret: local-only-token-secret-change-in-prod-0123456789
+    access-token-ttl: 30m
+    refresh-token-ttl: 14d
+    # 소셜 제공자가 로그인 후 돌려보낼 이 서버 주소
+    server-url: http://localhost:8187
+    # 소셜 로그인 후 돌아갈 수 있는 웹 주소 (앱 주소 bampl:// · exp://는 항상 허용)
+    web-origins:
+      - http://localhost:8081
+    # 제공자별 앱 키. 비어 있으면 그 소셜 로그인만 꺼진다 (로컬은 backend/.env, 운영은 서버 환경 변수)
+    social:
+      google:
+        client-id: ${BAMPL_GOOGLE_CLIENT_ID:}
+        client-secret: ${BAMPL_GOOGLE_CLIENT_SECRET:}
+      kakao:
+        client-id: ${BAMPL_KAKAO_CLIENT_ID:}
+        client-secret: ${BAMPL_KAKAO_CLIENT_SECRET:}
+      naver:
+        client-id: ${BAMPL_NAVER_CLIENT_ID:}
+        client-secret: ${BAMPL_NAVER_CLIENT_SECRET:}

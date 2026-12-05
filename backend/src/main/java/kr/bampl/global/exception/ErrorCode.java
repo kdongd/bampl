@@ -15,7 +15,18 @@ public enum ErrorCode {
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다."),
 
     // 매장
-    VENUE_NOT_FOUND(HttpStatus.NOT_FOUND, "매장을 찾을 수 없습니다.");
+    VENUE_NOT_FOUND(HttpStatus.NOT_FOUND, "매장을 찾을 수 없습니다."),
+
+    // 로그인 · 회원
+    EMAIL_DUPLICATED(HttpStatus.CONFLICT, "이미 가입된 이메일입니다."),
+    LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 맞지 않습니다."),
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."),
+    FORBIDDEN(HttpStatus.FORBIDDEN, "권한이 없습니다."),
+    LINK_REQUIRED(HttpStatus.CONFLICT, "같은 이메일로 가입한 계정이 있습니다. 비밀번호를 입력하면 연결됩니다."),
+    EMAIL_CODE_INVALID(HttpStatus.BAD_REQUEST, "확인 코드가 맞지 않거나 만료되었습니다."),
+    TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해 주세요."),
+    SOCIAL_LOGIN_FAILED(HttpStatus.BAD_GATEWAY, "소셜 로그인에 실패했습니다. 다시 시도해 주세요."),
+    SOCIAL_LOGIN_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 이 방법으로 로그인할 수 없습니다.");
 
     private final HttpStatus status;
     private final String message;
