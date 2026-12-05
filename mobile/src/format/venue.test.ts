@@ -1,6 +1,10 @@
 import type { Hour, Price } from '@/api/venues';
 
 import {
+  businessWeekday,
+  hourRangeText,
+  ratingText,
+  weekHours,
   closedDateText,
   distanceText,
   hourNoteText,
@@ -17,6 +21,7 @@ const price = (overrides: Partial<Price>): Price => ({
   type: 'FIXED',
   minWon: 15000,
   maxWon: null,
+  photoUrl: null,
   ...overrides,
 });
 
@@ -91,5 +96,40 @@ describe('거리 · 카드 정보 · 휴무일', () => {
 
   it('휴무일은 월 · 일 · 요일로', () => {
     expect(closedDateText('2026-12-07')).toBe('12월 7일 (월)');
+  });
+});
+
+describe('매장 상세 영업시간 · 별점', () => {
+  const hour = (day: string, opens: string, closes: string, nextDay: boolean): Hour => ({
+    day,
+    opens,
+    closes,
+    nextDay,
+    lastOrder: null,
+    lastEntry: null,
+  });
+
+  it('전날 영업이 자정을 넘겨 이어지는 동안만 전날로 본다', () => {
+    const hours = [hour('금', '20:00', '03:00', true), hour('토', '18:00', '00:00', false)];
+    expect(businessWeekday(hours, new Date('2026-12-04T13:00:00+09:00'))).toBe('금');
+    expect(businessWeekday(hours, new Date('2026-12-05T02:00:00+09:00'))).toBe('금');
+    expect(businessWeekday(hours, new Date('2026-12-05T03:00:00+09:00'))).toBe('토');
+    // 토요일 영업은 자정에 끝나서 일요일 새벽은 일요일
+    expect(businessWeekday(hours, new Date('2026-12-06T01:00:00+09:00'))).toBe('일');
+  });
+
+  it('자정을 넘기면 다음날을 붙이고 쉬는 요일은 비운다', () => {
+    expect(hourRangeText(hour('금', '20:00', '03:00', true))).toBe('20:00 ~ 다음날 03:00');
+    const week = weekHours([hour('금', '20:00', '03:00', true), { ...hour('토', '18:00', '23:00', false), lastOrder: '22:30' }]);
+    expect(week).toHaveLength(7);
+    expect(week[0]).toEqual({ day: '월', ranges: [], notes: [] });
+    expect(week[5]).toEqual({ day: '토', ranges: ['18:00 ~ 23:00'], notes: ['22:30 주문 마감'] });
+  });
+
+  it('별점은 리뷰 5개부터 보인다', () => {
+    expect(ratingText({ average: 4.2, count: 15 })).toBe('4.2 · 리뷰 15');
+    expect(ratingText({ average: 4, count: 5 })).toBe('4.0 · 리뷰 5');
+    expect(ratingText({ average: null, count: 3 })).toBe('리뷰 3');
+    expect(ratingText({ average: null, count: 0 })).toBeNull();
   });
 });

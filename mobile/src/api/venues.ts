@@ -9,7 +9,12 @@ export type Price = {
   type: PriceType;
   minWon: number | null;
   maxWon: number | null;
+  /** 대표 메뉴 사진 (없으면 null) */
+  photoUrl: string | null;
 };
+
+/** 별점. 리뷰가 5개 미만이면 average는 null */
+export type Rating = { average: number | null; count: number };
 
 export type Neighborhood = { id: number; name: string };
 
@@ -48,12 +53,18 @@ export type VenueSummary = {
   openStatus: OpenStatus | null;
   /** 내 위치를 보냈을 때만 */
   distanceMeters: number | null;
+  rating: Rating;
+  /** 내가 세이브했는지 (로그인하지 않았으면 false) */
+  saved: boolean;
 };
 
 export type VenueDetail = Omit<VenueSummary, 'thumbnailUrl' | 'distanceMeters'> & {
   address: string;
   bookingUrl: string | null;
   contactUrl: string | null;
+  /** 매장 소개 (없으면 null) */
+  description: string | null;
+  phone: string | null;
   photoUrls: string[];
   hours: Hour[];
   /** 오늘부터 2주 안의 휴무일 "2026-12-07" */
@@ -87,8 +98,29 @@ export function getVenues(query: VenueQuery = {}) {
   return request<VenueList>('/api/venues', { query });
 }
 
+/** 로그인했으면 내 세이브 여부도 함께 온다 */
 export function getVenue(venueId: number) {
-  return request<VenueDetail>(`/api/venues/${venueId}`);
+  return request<VenueDetail>(`/api/venues/${venueId}`, { auth: true });
+}
+
+export type TagCount = { value: string; label: string; count: number; /** 매장 특징 (리뷰한 사람의 30% 이상 + 3명 이상) */ feature: boolean };
+export type AnswerCount = { value: string; label: string; count: number };
+export type QuestionSummary = { value: string; label: string; answeredCount: number; answers: AnswerCount[] };
+
+/** 매장 리뷰 요약: 별점 · 태그별 사람 수(많은 순) · 질문 답 요약 */
+export type VenueReviews = {
+  rating: Rating;
+  tags: TagCount[];
+  questions: QuestionSummary[];
+};
+
+export function getVenueReviews(venueId: number) {
+  return request<VenueReviews>(`/api/venues/${venueId}/reviews`, { auth: true });
+}
+
+/** 세이브 · 세이브 취소 (로그인 필요). 같은 요청을 두 번 보내도 결과가 같다 */
+export function setVenueSaved(venueId: number, saved: boolean) {
+  return request<void>(`/api/venues/${venueId}/save`, { method: saved ? 'PUT' : 'DELETE', auth: true });
 }
 
 export function getNeighborhoods() {

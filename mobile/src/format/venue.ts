@@ -81,3 +81,41 @@ export function closedDateText(date: string): string {
   const weekday = '일월화수목금토'[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
   return `${month}월 ${day}일 (${weekday})`;
 }
+
+export const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;
+
+/**
+ * 지금 서울 기준 영업일의 요일 ("금").
+ * 전날 영업이 자정을 넘겨 아직 이어지고 있으면 전날로 본다 — 토요일 새벽 2시에 금요일 20:00 ~ 다음날 03:00 영업 중이면 "금".
+ */
+export function businessWeekday(hours: Hour[], now = new Date()): (typeof WEEKDAYS)[number] {
+  const seoul = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  const today = WEEKDAYS[(seoul.getUTCDay() + 6) % 7];
+  const yesterday = WEEKDAYS[(seoul.getUTCDay() + 5) % 7];
+  const time = seoul.toISOString().slice(11, 16);
+  const stillOpen = hours.some((hour) => hour.day === yesterday && hour.nextDay && time < hour.closes);
+  return stillOpen ? yesterday : today;
+}
+
+/** 하루 영업시간 한 구간: "18:00 ~ 23:00" / "20:00 ~ 다음날 03:00" */
+export function hourRangeText(hour: Hour): string {
+  return `${hour.opens} ~ ${hour.nextDay ? '다음날 ' : ''}${hour.closes}`;
+}
+
+/** 월~일 영업시간. 영업하지 않는 요일은 ranges가 비어 있다 */
+export function weekHours(hours: Hour[]): { day: (typeof WEEKDAYS)[number]; ranges: string[]; notes: string[] }[] {
+  return WEEKDAYS.map((day) => {
+    const ofDay = hours.filter((hour) => hour.day === day);
+    return {
+      day,
+      ranges: ofDay.map(hourRangeText),
+      notes: ofDay.map(hourNoteText).filter((note): note is string => note !== null),
+    };
+  });
+}
+
+/** 별점 한 줄: "4.2 · 리뷰 15" / 리뷰가 5개 미만이면 "리뷰 3" / 없으면 null */
+export function ratingText(rating: { average: number | null; count: number }): string | null {
+  if (rating.count === 0) return null;
+  return rating.average === null ? `리뷰 ${rating.count}` : `${rating.average.toFixed(1)} · 리뷰 ${rating.count}`;
+}
