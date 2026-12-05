@@ -1,6 +1,9 @@
 # 환경 변수 (비밀번호·키)
 .env
 
+# 로컬 예시 사진 (backend/local-files)
+local-files/
+
 # Gradle
 .gradle/
 build/

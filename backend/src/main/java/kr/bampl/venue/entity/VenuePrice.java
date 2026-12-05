@@ -40,6 +40,10 @@ public class VenuePrice {
 
     private Integer maxWon;
 
+    /** 대표 메뉴 사진의 저장소 위치. 없으면 null */
+    @Column(length = 300)
+    private String photoKey;
+
     /** 정해진 가격. 최대 가격이 없으면 단일 가격이다. */
     public static VenuePrice fixed(String item, String unit, int minWon, Integer maxWon) {
         VenuePrice price = new VenuePrice();
@@ -56,6 +60,10 @@ public class VenuePrice {
         price.item = item;
         price.unit = unit;
         return price;
+    }
+
+    public void changePhoto(String photoKey) {
+        this.photoKey = photoKey;
     }
 
     public PriceType getType() {

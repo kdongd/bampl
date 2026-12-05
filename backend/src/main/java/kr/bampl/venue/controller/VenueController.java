@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import kr.bampl.global.security.OptionalUser;
 import kr.bampl.venue.dto.VenueListResponse;
 import kr.bampl.venue.dto.VenueSearchCondition;
 import kr.bampl.venue.dto.VenueDetailResponse;
@@ -31,13 +32,14 @@ public class VenueController {
     public VenueListResponse getVenues(
             @Valid @ParameterObject VenueSearchCondition condition,
             @RequestParam(required = false) String cursor,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return venueService.getVenues(condition, cursor, size);
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @OptionalUser Long userId) {
+        return venueService.getVenues(condition, cursor, size, userId);
     }
 
-    @Operation(summary = "매장 상세", description = "사진 · 가격 · 영업시간 · 지금 영업 상태 · 앞으로 2주 휴무일을 함께 준다.")
+    @Operation(summary = "매장 상세", description = "사진 · 가격 · 영업시간 · 지금 영업 상태 · 앞으로 2주 휴무일 · 별점을 함께 준다. 로그인했으면 내 세이브 여부도.")
     @GetMapping("/{venueId}")
-    public VenueDetailResponse getVenue(@PathVariable Long venueId) {
-        return venueService.getVenue(venueId);
+    public VenueDetailResponse getVenue(@PathVariable Long venueId, @OptionalUser Long userId) {
+        return venueService.getVenue(venueId, userId);
     }
 }
