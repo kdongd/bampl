@@ -9,3 +9,7 @@ spring:
 bampl:
   storage:
     public-url: ${STORAGE_PUBLIC_URL}
+  auth:
+    token-secret: ${AUTH_TOKEN_SECRET}
+    server-url: ${SERVER_URL}
+    web-origins: ${WEB_ORIGINS:}
