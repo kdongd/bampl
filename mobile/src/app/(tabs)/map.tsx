@@ -1,6 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
@@ -107,15 +106,7 @@ export default function MapScreen() {
   return (
     <View style={styles.screen}>
       <SearchButton style={styles.search} />
-      <View style={styles.filterRow}>
-        <View style={styles.filters}>
-          <FilterBar filters={filters} onChange={setFilters} location={location} onToggleLocation={toggleLocation} />
-        </View>
-        <Touchable label={t.map.showList} onPress={() => router.navigate('/')} style={styles.listButton}>
-          <Feather name="list" size={15} color={colors.ink} />
-          <Text style={styles.listText}>{t.map.list}</Text>
-        </Touchable>
-      </View>
+      <FilterBar filters={filters} onChange={setFilters} location={location} onToggleLocation={toggleLocation} />
 
       <View style={styles.map} onLayout={(event) => setAreaHeight(event.nativeEvent.layout.height)}>
         {!CLIENT_ID ? (
@@ -193,19 +184,6 @@ export default function MapScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   search: { marginHorizontal: screenPadding, marginTop: 2, marginBottom: 2 },
-  filterRow: { flexDirection: 'row', alignItems: 'center' },
-  filters: { flex: 1, minWidth: 0 },
-  listButton: {
-    minHeight: 34,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginRight: screenPadding,
-    paddingHorizontal: 12,
-    borderRadius: 17,
-    backgroundColor: colors.panel,
-  },
-  listText: { fontSize: 13, fontWeight: '600', color: colors.ink },
   map: { flex: 1, backgroundColor: colors.panel },
   myLocation: {
     width: 44,

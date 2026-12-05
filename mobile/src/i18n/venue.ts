@@ -130,8 +130,6 @@ export const venue = defineText({
     },
 
     map: {
-      list: '목록',
-      showList: '목록으로 보기',
       noKey: '지도 키(EXPO_PUBLIC_NAVER_MAP_CLIENT_ID)를 설정하면 지도가 보여요.',
       authFailed: '지도를 불러오지 못했어요. 지도 키와 등록한 주소를 확인해 주세요.',
       scriptError: '네이버 지도를 불러오지 못했어요.',
@@ -258,8 +256,6 @@ export const venue = defineText({
     },
 
     map: {
-      list: 'List',
-      showList: 'Show as list',
       noKey: 'Set the map key (EXPO_PUBLIC_NAVER_MAP_CLIENT_ID) to show the map.',
       authFailed: "Couldn't load the map. Check the map key and the registered URL.",
       scriptError: "Couldn't load Naver Map.",
