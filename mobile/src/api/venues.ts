@@ -84,6 +84,8 @@ export type VenueQuery = {
   priceUnit?: string;
   budget?: number;
   openNow?: boolean;
+  /** 최근 등록한 매장부터 (내 위치를 보내면 무시) */
+  newest?: boolean;
   latitude?: number;
   longitude?: number;
   south?: number;
@@ -121,6 +123,17 @@ export function getVenueReviews(venueId: number) {
 /** 세이브 · 세이브 취소 (로그인 필요). 같은 요청을 두 번 보내도 결과가 같다 */
 export function setVenueSaved(venueId: number, saved: boolean) {
   return request<void>(`/api/venues/${venueId}/save`, { method: saved ? 'PUT' : 'DELETE', auth: true });
+}
+
+/** 이달의 밤플 한 자리: 순위 · 이번 달 받은 세이브 수 · 매장 */
+export type HotPlace = { rank: number; monthlySaves: number; venue: VenueSummary };
+
+/** 이달의 밤플: 서울 · 이번 달 세이브 minSaves개 이상 · 세이브 순 1~maxRank위. 기준을 넘은 곳이 없으면 places가 비어 있다 */
+export type HotPlaces = { month: string; minSaves: number; maxRank: number; places: HotPlace[] };
+
+/** category를 주면 그 업종 안에서 순위 */
+export function getHotPlaces(category: VenueCategory | null = null) {
+  return request<HotPlaces>('/api/venues/hot-places', { query: { category }, auth: true });
 }
 
 export function getNeighborhoods() {

@@ -1,4 +1,4 @@
-export { colors, headerGradient } from './colors';
+export { colors, headerGradient, photoShade } from './colors';
 export { typography } from './typography';
 
 /** 화면 좌우 여백 */

@@ -6,7 +6,7 @@ import { Touchable } from '@/components/Touchable';
 import { VenuePhoto } from '@/components/venue/VenuePhoto';
 import { colors, screenPadding } from '@/theme';
 
-/** 홈 "새로 등록된 매장" 가로 카드 줄. 사진 위에 하트는 두지 않는다. */
+/** 홈 매장 가로 카드 줄 (지금 영업 중). 사진 위에 하트는 두지 않는다. */
 export function NewVenueRail({ venues }: { venues: VenueSummary[] }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>

@@ -35,7 +35,7 @@ export function CategoryShortcuts() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', paddingHorizontal: 12, marginBottom: 16 },
+  row: { flexDirection: 'row', paddingHorizontal: 12 },
   item: { flex: 1, alignItems: 'center', paddingVertical: 5, gap: 6 },
   image: { width: 60, height: 60 },
   label: { fontSize: 13, fontWeight: '600', color: colors.ink },

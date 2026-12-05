@@ -35,6 +35,9 @@ public record VenueSearchCondition(
         @Schema(description = "true면 지금 영업 중인 매장만")
         Boolean openNow,
 
+        @Schema(description = "true면 최근 등록한 매장부터 (내 위치를 보내면 무시하고 가까운 순)")
+        Boolean newest,
+
         @Schema(description = "내 위치: 위도. 경도와 함께 보내면 가까운 순", example = "37.5445")
         @DecimalMin("-90") @DecimalMax("90")
         Double latitude,
