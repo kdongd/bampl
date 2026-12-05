@@ -9,6 +9,7 @@ import { Share, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getMySavedEvents, MY_EVENT_SAVES_KEY } from '@/api/events';
 import { getMyReviews, getMySaves, MY_REVIEWS_KEY, MY_SAVES_KEY } from '@/api/venues';
 import { IconMessage } from '@/components/IconMessage';
+import { Avatar } from '@/components/my/Avatar';
 import { MenuRow } from '@/components/my/MenuRow';
 import { RecentVenueCard } from '@/components/my/RecentVenueCard';
 import { LoadingView } from '@/components/StateView';
@@ -68,9 +69,7 @@ export default function MyScreen() {
           scrollEventThrottle={32}
           onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 4)}>
           <View style={styles.profile}>
-            <View style={styles.avatar}>
-              <Feather name="user" size={28} color={colors.ink} />
-            </View>
+            <Avatar uri={me.profileImageUrl} size={60} />
             <View style={styles.profileText}>
               <Text numberOfLines={1} style={styles.name}>
                 {me.nickname ?? me.email ?? '밤플 회원'}
@@ -199,14 +198,6 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 36 },
   inset: { paddingHorizontal: screenPadding },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: screenPadding, paddingVertical: 12 },
-  avatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.panel,
-  },
   profileText: { flex: 1, gap: 4 },
   name: { fontSize: 18, fontWeight: '700', letterSpacing: -0.4, color: colors.ink },
   muted: { fontSize: 13, color: colors.muted },
